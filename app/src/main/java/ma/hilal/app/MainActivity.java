@@ -4,11 +4,13 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -26,8 +28,7 @@ import java.net.URL;
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
-    private GeolocationPermissions.Callback geo;
-    private String geoOrigin;
+    private boolean asking;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -37,7 +38,6 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
-        s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
@@ -55,19 +55,15 @@ public class MainActivity extends Activity {
                 startActivityForResult(p.createIntent(), 2);
                 return true;
             }
-            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                    cb.invoke(origin, true, false);
-                } else {
-                    geo = cb; geoOrigin = origin;
-                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 3);
-                }
-            }
         });
         setContentView(web);
         web.setFitsSystemWindows(true);
         web.loadUrl("file:///android_asset/index.html");
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        // Android shows one permission request at a time, so ask for both together.
+        asking = true;
+        requestPermissions(Build.VERSION.SDK_INT >= 33
+                ? new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_COARSE_LOCATION}
+                : new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -78,10 +74,54 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
-        if (req == 3 && geo != null) {
-            geo.invoke(geoOrigin, r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED, false);
-            geo = null;
+        asking = false;
+        if (mayLocate()) locate(); else js("window.locationFailed&&locationFailed()");
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        js("window.refreshLocation&&refreshLocation()");
+    }
+
+    private boolean mayLocate() {
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Sends the last known position at once, then a fresh one when the phone has it. */
+    private void locate() {
+        if (!mayLocate()) return;
+        LocationManager lm = getSystemService(LocationManager.class);
+        Location best = null;
+        for (String name : lm.getProviders(true)) {
+            try {
+                Location l = lm.getLastKnownLocation(name);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            } catch (SecurityException ignored) { }
         }
+        if (best != null) send(best);
+        String provider = null;
+        for (String name : new String[]{"fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}) {
+            if (lm.getProviders(true).contains(name)) { provider = name; break; }
+        }
+        if (provider == null) {
+            if (best == null) js("window.locationFailed&&locationFailed()");
+            return;
+        }
+        try {
+            lm.requestSingleUpdate(provider, new LocationListener() {
+                @Override public void onLocationChanged(Location l) { send(l); }
+                @Override public void onStatusChanged(String n, int status, Bundle extras) { }
+                @Override public void onProviderEnabled(String n) { }
+                @Override public void onProviderDisabled(String n) { }
+            }, getMainLooper());
+        } catch (Exception e) {
+            android.util.Log.e("Hilal", "Could not get the position", e);
+            if (best == null) js("window.locationFailed&&locationFailed()");
+        }
+    }
+
+    private void send(Location l) {
+        js("window.gotLocation&&gotLocation(" + l.getLatitude() + "," + l.getLongitude() + ")");
     }
 
     private File surah(String reciter, int n) {
@@ -92,6 +132,16 @@ public class MainActivity extends Activity {
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        @JavascriptInterface public void locate() {
+            runOnUiThread(() -> {
+                if (mayLocate()) MainActivity.this.locate();
+                else if (!asking) {
+                    asking = true;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+                }
+            });
+        }
+
         @JavascriptInterface public void schedule(String json) { Alarms.save(MainActivity.this, json); }
 
         @JavascriptInterface public void play(String voice) {
