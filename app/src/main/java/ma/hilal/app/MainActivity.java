@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
             if (screen == Surface.ROTATION_90) { x = SensorManager.AXIS_Y; y = SensorManager.AXIS_MINUS_X; }
             else if (screen == Surface.ROTATION_180) { x = SensorManager.AXIS_MINUS_X; y = SensorManager.AXIS_MINUS_Y; }
             else if (screen == Surface.ROTATION_270) { x = SensorManager.AXIS_MINUS_Y; y = SensorManager.AXIS_X; }
+            // Held upright, the top of the phone points at the sky, so use the way the back faces.
+            if (Math.abs(m[7]) > 0.75f) { x = SensorManager.AXIS_X; y = SensorManager.AXIS_Z; }
             SensorManager.remapCoordinateSystem(m, x, y, turned);
             SensorManager.getOrientation(turned, o);
             double heading = (Math.toDegrees(o[0]) + declination + 360) % 360;
@@ -62,19 +64,89 @@ public class MainActivity extends Activity {
         }
     };
 
+    /** A field far from the Earth's (about 25 to 65 microtesla) means metal or a magnet is close. */
+    private final SensorEventListener magnet = new SensorEventListener() {
+        private long last;
+        @Override public void onSensorChanged(SensorEvent e) {
+            if (System.currentTimeMillis() - last < 1000) return;
+            last = System.currentTimeMillis();
+            double v = Math.sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]);
+            js("window.compassField&&compassField(" + v + ")");
+        }
+        @Override public void onAccuracyChanged(Sensor s, int accuracy) { }
+    };
+
+    private android.speech.SpeechRecognizer ear;
+    private boolean hearing;
+    private int failures;
+
+    private void hear() {
+        if (!hearing) return;
+        if (ear != null) ear.destroy();
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { deaf(); return; }
+        ear = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        ear.setRecognitionListener(new android.speech.RecognitionListener() {
+            @Override public void onResults(Bundle b) { failures = 0; report(b, true); again(100); }
+            @Override public void onPartialResults(Bundle b) { report(b, false); }
+            @Override public void onError(int code) {
+                // Silence is normal between ayahs: just listen again.
+                boolean quiet = code == android.speech.SpeechRecognizer.ERROR_NO_MATCH
+                        || code == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+                if (quiet || ++failures < 4) again(quiet ? 100 : 700); else deaf();
+            }
+            @Override public void onReadyForSpeech(Bundle b) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float v) { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int type, Bundle b) { }
+        });
+        ear.startListening(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L));
+    }
+
+    private void again(int delay) { web.postDelayed(this::hear, delay); }
+
+    private void report(Bundle b, boolean done) {
+        java.util.ArrayList<String> said = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+        if (said == null) return;
+        String json = new org.json.JSONArray(said).toString();
+        js("window.heard&&heard(" + org.json.JSONObject.quote(json) + "," + done + ")");
+    }
+
+    private void deaf() {
+        endHearing();
+        js("window.listenFailed&&listenFailed()");
+    }
+
+    private void endHearing() {
+        hearing = false;
+        if (ear != null) { ear.destroy(); ear = null; }
+    }
+
     private void listen(boolean on) {
         SensorManager sm = getSystemService(SensorManager.class);
         sm.unregisterListener(compass);
+        sm.unregisterListener(magnet);
         if (!on) return;
         Sensor sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (sensor == null) js("window.noCompass&&noCompass()");
-        else sm.registerListener(compass, sensor, SensorManager.SENSOR_DELAY_UI);
+        else {
+            sm.registerListener(compass, sensor, SensorManager.SENSOR_DELAY_UI);
+            Sensor field = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+            if (field != null) sm.registerListener(magnet, field, SensorManager.SENSOR_DELAY_UI);
+        }
     }
 
     @Override protected void onPause() {
         super.onPause();
         stopLocating();
         listen(false);
+        endHearing();
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -123,6 +195,11 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         asking = false;
+        if (req == 5) {
+            if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) { hearing = true; failures = 0; hear(); }
+            else js("window.listenFailed&&listenFailed()");
+            return;
+        }
         if (mayLocate()) locate(); else js("window.locationFailed&&locationFailed()");
     }
 
@@ -201,6 +278,20 @@ public class MainActivity extends Activity {
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        @JavascriptInterface public void listen() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5);
+                    return;
+                }
+                hearing = true;
+                failures = 0;
+                hear();
+            });
+        }
+
+        @JavascriptInterface public void stopListening() { runOnUiThread(MainActivity.this::endHearing); }
+
         /** The town at this position, from the phone's own geocoder (needs internet). */
         @SuppressWarnings("deprecation")
         @JavascriptInterface public void placeName(double lat, double lng, String lang) {

@@ -34,6 +34,8 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/thetruetruth/quran-data-kfgqpc "$RUNNER_TEMP/quran"
           python3 -I .github/fetch-quran.py "$RUNNER_TEMP/quran" app/src/main/assets/quran
+      - name: Check the recitation matcher on the Warsh text
+        run: node .github/test-match.js
       - run: gradle --no-daemon assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk Hilal.apk
       - uses: actions/upload-artifact@v4
