@@ -541,7 +541,7 @@ document.querySelector('[data-i="addFiles"]').parentElement.hidden=true;
 document.querySelector('[data-i="adhanHelp"]').nextElementSibling.hidden=true;
 for(const l in L)L[l].adhanHelp=A[l][5];
 let pending;
-function plan(){clearTimeout(pending);pending=setTimeout(()=>{const list=[],start=civil(Date.now());for(let k=-1;k<31;k++)times(start+k*DAY).forEach((at,i)=>{const v=voice(i===0?"vF":"vO");if(i!==1&&v&&at>Date.now())list.push({at:Math.round(at),voice:v,title:T().prayers[i]+" "+fmt(at)})});list.sort((a,b)=>a.at-b.at);Android.schedule(JSON.stringify(list))},400)}
+function plan(){clearTimeout(pending);pending=setTimeout(()=>{const list=[],start=civil(Date.now());for(let k=-1;k<31;k++)times(start+k*DAY).forEach((at,i)=>{const v=voice(i===0?"vF":"vO");if(i!==1&&v&&get("on:"+i,"1")==="1"&&at>Date.now())list.push({at:Math.round(at),voice:v,title:T().prayers[i]+" "+fmt(at)})});list.sort((a,b)=>a.at-b.at);Android.schedule(JSON.stringify(list))},400)}
 fillVoices=function(){for(const id of["vF","vO"]){const s=$(id);s.innerHTML="";s.add(new Option(t()[0],""));VOICES.forEach(v=>s.add(new Option(lang==="ar"?v[2]:v[1],v[0])));s.value=voice(id)}plan()};
 $("vF").onchange=e=>{put("vF",e.target.value);plan()};$("vO").onchange=e=>{put("vO",e.target.value);plan()};
 $("test").onclick=()=>{if($("vO").value)Android.play($("vO").value)};$("stop").onclick=()=>Android.stop();
@@ -586,6 +586,26 @@ window.heading=h=>{if(!open)return;turn+=((-h-turn)%360+540)%360-180;dial.style.
 window.compassWeak=w=>{warn.hidden=!w;warn.textContent=Q[lang][2]};
 window.noCompass=()=>{mark.hidden=true;tip.textContent=Q[lang][3]};
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;open=b.dataset.s==="qibla";if(open)tip.textContent=Q[lang][0];Android.compass(open,city.lat,city.lng)});
+/* one settings screen, behind the gear in the header */
+const S={en:["Settings","My profile","Your name","Adhan","Ring for these prayers","Prayer times","Language","Phone","Notifications and battery","Alarm volume","Peace be upon you"],fr:["Réglages","Mon profil","Votre prénom","Adhan","Sonner pour ces prières","Horaires de prière","Langue","Téléphone","Notifications et batterie","Volume de l'alarme","La paix soit sur vous"],ar:["الإعدادات","ملفي","اسمك","الأذان","رفع الأذان لهذه الصلوات","مواقيت الصلاة","اللغة","الهاتف","الإشعارات والبطارية","صوت المنبه","السلام عليكم"]};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const page=el("section",{id:"setup"});$("today").parentElement.append(page);
+const heads=[0,1,3,5,6,7].map(i=>[i,el(i?"h3":"h2")]),H=i=>heads.find(h=>h[0]===i)[1];
+const nameLabel=el("span"),nameBox=el("input",{id:"myName",type:"text",maxLength:30,value:get("name","")});
+nameBox.style.cssText="font:inherit;padding:10px;border-radius:10px;border:1px solid #d2a94f;background:#172650;color:#efe8d6;width:100%;box-sizing:border-box";
+const hello=el("p",{id:"hello"});hello.style.cssText="margin:8px 0;color:#e0b95c";$("today").prepend(hello);
+const prayersTitle=el("p",{className:"muted"}),checks=el("div"),names=[];
+for(const i of[0,2,3,4,5]){const box=el("input",{type:"checkbox",checked:get("on:"+i,"1")==="1",onchange:e=>{put("on:"+i,e.target.checked?"1":"0");plan()}}),label=el("span");names.push([i,label]);const row=el("label",{},box," ",label);row.style.cssText="display:flex;gap:10px;align-items:center;padding:8px 0";box.style.cssText="width:22px;height:22px";checks.append(row)}
+const phone=el("button",{onclick:()=>Android.openSettings("app")}),volume=el("button",{onclick:()=>Android.openSettings("sound")});
+const adhanBox=$("vF").closest("details"),calcBox=$("method").closest("details");
+page.append(H(0),H(1),el("label",{className:"field"},nameLabel,nameBox),H(3),...[...adhanBox.children].filter(c=>c.tagName!=="SUMMARY"),prayersTitle,checks,H(5),...[...calcBox.children].filter(c=>c.tagName!=="SUMMARY"),H(6),$("lang"),H(7),el("p",{},phone," ",volume));
+adhanBox.remove();calcBox.remove();$("files").closest("label").remove();heads.slice(1).forEach(([i,h])=>h.style.marginTop="28px");
+const gear=el("button",{id:"gear",textContent:"⚙"});gear.style.cssText="font-size:24px;line-height:1;padding:6px 10px";document.querySelector("header .bar").append(gear);
+function words(){const w=S[lang];heads.forEach(([i,h])=>h.textContent=w[i]);nameLabel.textContent=w[2];prayersTitle.textContent=w[4];phone.textContent=w[8];volume.textContent=w[9];gear.setAttribute("aria-label",w[0]);names.forEach(([i,l])=>l.textContent=T().prayers[i]);const n=get("name","").trim();hello.textContent=n?w[10]+(lang==="ar"?"، ":", ")+n:w[10]}
+nameBox.oninput=()=>{put("name",nameBox.value);words()};
+$("lang").addEventListener("change",words);
+gear.onclick=()=>{open=false;Android.compass(false,city.lat,city.lng);document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x===page));document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-current","false"));words();scrollTo(0,0)};
+words();
 fillVoices();setTrack();
 try{const g=JSON.parse(get("gps","null"));if(g&&get("auto","1")==="1")here(g[0],g[1])}catch(e){}
 refreshLocation();

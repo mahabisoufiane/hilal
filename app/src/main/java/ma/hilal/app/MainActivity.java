@@ -179,6 +179,15 @@ public class MainActivity extends Activity {
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        /** Opens the phone's own settings for this app ("app") or for volume ("sound"). */
+        @JavascriptInterface public void openSettings(String what) {
+            Intent i = "sound".equals(what)
+                    ? new Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)
+                    : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null));
+            startActivity(i);
+        }
+
         @JavascriptInterface public void compass(boolean on, double lat, double lng) {
             runOnUiThread(() -> {
                 compassWanted = on;
