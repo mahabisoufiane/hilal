@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
         if (ear != null) { ear.destroy(); ear = null; }
     }
 
-    private void listen(boolean on) {
+    private void useCompass(boolean on) {
         SensorManager sm = getSystemService(SensorManager.class);
         sm.unregisterListener(compass);
         sm.unregisterListener(magnet);
@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
     @Override protected void onPause() {
         super.onPause();
         stopLocating();
-        listen(false);
+        useCompass(false);
         endHearing();
     }
 
@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         js("window.refreshLocation&&refreshLocation()");
-        if (compassWanted) listen(true);
+        if (compassWanted) useCompass(true);
     }
 
     private boolean mayLocate() {
@@ -358,7 +358,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 compassWanted = on;
                 declination = new GeomagneticField((float) lat, (float) lng, 0, System.currentTimeMillis()).getDeclination();
-                listen(on);
+                useCompass(on);
             });
         }
 
