@@ -1,13 +1,13 @@
 /* The sun at every prayer, and a qibla compass that can be checked against the sun */
 (()=>{
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const W={en:{now:"Now",up:"above the horizon",down:"below the horizon",dirs:["north","north-east","east","south-east","south","south-west","west","north-west"],
+const W={en:{now:"Now",auto:"Auto",align:"Align with the sun",aligned:"Aligned with the sun.",reset:"Undo alignment",how:"If the compass is wrong: hold the phone flat, turn its top towards the sun (your shadow points the opposite way, do not look at the sun), then tap Align.",up:"above the horizon",down:"below the horizon",dirs:["north","north-east","east","south-east","south","south-west","west","north-west"],
 why:["First light: a white glow spreads along the eastern horizon while the sun is still hidden.","The sun's rim appears. Fajr time ends here.","The sun has just passed its highest point and begins to lean west. Shadows are at their shortest.","A shadow has grown by the length of the object, beyond its noon shadow (twice that length for Hanafi).","The sun has set below the western horizon.","The evening glow has faded and the night is dark."],
 you:"You",turnR:"Turn right",turnL:"Turn left",facing:"You are facing the qibla",sunCheck:(d,s)=>`Check with the sun: face the sun, then turn ${d}° to your ${s}. That is the qibla.`,noSun:"The sun is down. Check again in daylight.",field:"Metal or a magnet is disturbing the compass. Move away, remove a magnetic case, and draw a figure 8.",right:"right",left:"left"},
-fr:{now:"Maintenant",up:"au-dessus de l'horizon",down:"sous l'horizon",dirs:["nord","nord-est","est","sud-est","sud","sud-ouest","ouest","nord-ouest"],
+fr:{now:"Maintenant",auto:"Auto",align:"Caler sur le soleil",aligned:"Calé sur le soleil.",reset:"Annuler le calage",how:"Si la boussole se trompe : tenez le téléphone à plat, le haut vers le soleil (à l'opposé de votre ombre, sans le regarder), puis touchez Caler.",up:"au-dessus de l'horizon",down:"sous l'horizon",dirs:["nord","nord-est","est","sud-est","sud","sud-ouest","ouest","nord-ouest"],
 why:["Première lueur : une blancheur s'étend à l'est alors que le soleil est encore caché.","Le bord du soleil apparaît. Le temps du Fajr se termine.","Le soleil vient de dépasser son point le plus haut et penche vers l'ouest. Les ombres sont au plus court.","L'ombre a grandi de la longueur de l'objet, en plus de son ombre de midi (deux fois pour les Hanafites).","Le soleil s'est couché à l'ouest.","La lueur du soir a disparu, la nuit est noire."],
 you:"Vous",turnR:"Tournez à droite",turnL:"Tournez à gauche",facing:"Vous êtes face à la qibla",sunCheck:(d,s)=>`Vérifiez avec le soleil : faites face au soleil puis tournez de ${d}° vers la ${s}. C'est la qibla.`,noSun:"Le soleil est couché. Revérifiez de jour.",field:"Du métal ou un aimant perturbe la boussole. Éloignez-vous, retirez une coque magnétique et dessinez un 8.",right:"droite",left:"gauche"},
-ar:{now:"الآن",up:"فوق الأفق",down:"تحت الأفق",dirs:["الشمال","الشمال الشرقي","الشرق","الجنوب الشرقي","الجنوب","الجنوب الغربي","الغرب","الشمال الغربي"],
+ar:{now:"الآن",auto:"تلقائي",align:"اضبط على الشمس",aligned:"تم الضبط على الشمس.",reset:"ألغ الضبط",how:"إذا أخطأت البوصلة: أمسك الهاتف أفقيا ووجه أعلاه نحو الشمس (عكس ظلك، دون النظر إليها) ثم اضغط اضبط.",up:"فوق الأفق",down:"تحت الأفق",dirs:["الشمال","الشمال الشرقي","الشرق","الجنوب الشرقي","الجنوب","الجنوب الغربي","الغرب","الشمال الغربي"],
 why:["أول الضوء: بياض ينتشر في الأفق الشرقي والشمس لم تظهر بعد.","يظهر حاجب الشمس وينتهي وقت الفجر.","زالت الشمس عن وسط السماء ومالت نحو الغرب، والظلال أقصر ما تكون.","صار ظل الشيء مثله زيادة على ظل الزوال (مثليه عند الحنفية).","غربت الشمس تحت الأفق الغربي.","غاب الشفق واشتد الظلام."],
 you:"أنت",turnR:"استدر يمينا",turnL:"استدر يسارا",facing:"أنت تستقبل القبلة",sunCheck:(d,s)=>`تحقق بالشمس: استقبل الشمس ثم استدر ${d}° نحو ${s}. تلك هي القبلة.`,noSun:"الشمس غائبة. تحقق نهارا.",field:"معدن أو مغناطيس يشوش البوصلة. ابتعد وانزع الغطاء المغناطيسي وارسم شكل 8.",right:"اليمين",left:"اليسار"}};
 const w=()=>W[lang];
@@ -37,7 +37,7 @@ today.querySelector("#scene").before(view,chips,why);
 const anchor=$("times");anchor.after($("scene"),today.querySelector(".scrub"),$("photo").closest("p"),$("photoMsg"));
 const hero=today.querySelector(".hero");view.after(hero);hero.style.margin="12px 0 0";
 const ctx=cv.getContext("2d"),stars=Array.from({length:70},(_,i)=>[(i*137.5%360)/360,((i*61.8)%100)/100*.6,(i%3+1)/2]);
-let chosen=null,shown=Date.now(),list=[],built="",lastFrame=0;
+let mode="auto",chosen=null,shown=Date.now(),legStart=0,leg=-1,list=[],built="",lastFrame=0;
 const dayTimes=()=>{const d=civil(Date.now());return times(d)};
 const mix=(a,b,k)=>a.map((x,i)=>Math.round(x+(b[i]-x)*k));
 function skyColors(alt){
@@ -53,6 +53,7 @@ function draw(ms){
   const now=place(shown),[top,low]=skyColors(now.alt);
   const g=ctx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,top);g.addColorStop(1,low);ctx.fillStyle=g;ctx.fillRect(0,0,S,horizon);
   if(now.alt<0){ctx.fillStyle="#fff";for(const[x,y,z]of stars){ctx.globalAlpha=Math.min(1,-now.alt/10)*(.5+.5*Math.sin(ms/600+x*40));ctx.fillRect(x*S,y*S,z,z)}ctx.globalAlpha=1}
+  const low_=now.alt>-8&&now.alt<12;
   const start=civil(shown)-12*36e5-offset(shown,city.z)*36e5;
   const top_=Math.max(30,90-Math.abs(city.lat)+24),yOf=a=>a>=0?horizon-a/top_*(horizon-S*.13):horizon-a/70*(S*.3);
   const xOf=t=>S*.04+(t-start)/DAY*S*.92;
@@ -66,9 +67,17 @@ function draw(ms){
   list.forEach((t,i)=>{if(isNaN(t))return;const x=xOf(t),y=yOf(place(t).alt),on=chosen===i;
     ctx.fillStyle=on?"#fff":"#d2a94f";ctx.beginPath();ctx.arc(x,y,on?6:4,0,7);ctx.fill();
     ctx.font=`${on?"bold ":""}12px system-ui`;ctx.textAlign="center";ctx.fillStyle="#fff";ctx.strokeStyle="#000a";ctx.lineWidth=3;
-    const ty=i===0||i===5?y+18:y-11;ctx.strokeText(T().prayers[i],x,ty);ctx.fillText(T().prayers[i],x,ty)});
+    const ty=i===0||i===5?y+18:y-11;if(on)return;ctx.strokeText(T().prayers[i],x,ty);ctx.fillText(T().prayers[i],x,ty)});
   /* the sun */
   const sx=xOf(shown),sy=yOf(now.alt),pulse=1+.06*Math.sin(ms/350);
+  if(low_){
+    ctx.save();ctx.beginPath();ctx.rect(0,0,S,horizon);ctx.clip();ctx.translate(sx,Math.min(sy,horizon));ctx.fillStyle="#ffd97826";
+    for(let i=0;i<14;i++){ctx.save();ctx.rotate(i*Math.PI/7+ms/6000);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(S*.6,-S*.035);ctx.lineTo(S*.6,S*.035);ctx.fill();ctx.restore()}
+    ctx.restore();
+    ctx.strokeStyle="#ffcf8a";ctx.lineWidth=2;for(let i=0;i<9;i++){const y=horizon+8+i*9,half=(S*.13-i*S*.011)*(1+.25*Math.sin(ms/300+i*1.7));ctx.globalAlpha=.75-i*.075;ctx.beginPath();ctx.moveTo(sx-half,y);ctx.lineTo(sx+half,y);ctx.stroke()}ctx.globalAlpha=1;
+  }
+  if(now.alt>-9){ctx.fillStyle=now.alt<12?"#ffd9c055":"#ffffff66";for(const[cx_,cy,sc,v]of[[.1,.2,1,.012],[.55,.31,.7,.019],[.8,.14,.85,.008]]){const x=((cx_*S+ms*v)%(S*1.3))-S*.15,y=cy*S;ctx.beginPath();for(const[dx,dy,rr]of[[0,0,.045],[.05,-.018,.055],[.11,0,.04],[.055,.008,.06]])ctx.moveTo(x+dx*S*sc+rr*S*sc,y+dy*S*sc),ctx.arc(x+dx*S*sc,y+dy*S*sc,rr*S*sc,0,7);ctx.fill()}}
+  if(chosen!==null){ctx.textAlign="center";ctx.fillStyle="#fff";ctx.strokeStyle="#0008";ctx.lineWidth=4;ctx.font="bold 26px system-ui";ctx.strokeText(T().prayers[chosen],S/2,S*.22);ctx.fillText(T().prayers[chosen],S/2,S*.22)}
   const halo=ctx.createRadialGradient(sx,sy,2,sx,sy,S*.12*pulse);halo.addColorStop(0,now.alt>=-1?"#ffd978ee":"#ffb26066");halo.addColorStop(1,"#ffb26000");ctx.fillStyle=halo;ctx.beginPath();ctx.arc(sx,sy,S*.12*pulse,0,7);ctx.fill();
   ctx.fillStyle=now.alt>=-1?"#ffe9a8":"#b98a5a";ctx.beginPath();ctx.arc(sx,sy,S*.032,0,7);ctx.fill();
   /* a standing stick and its shadow */
@@ -82,15 +91,22 @@ function draw(ms){
 function chipsUpdate(){
   list=dayTimes();const key=lang+city.lat+city.lng+method+list[2];
   if(key!==built){built=key;chips.innerHTML="";
-    [...T().prayers,w().now].forEach((n,i)=>{const b=el("button",{onclick:()=>{chosen=i<6?i:null;chipsUpdate()}},n,el("b",{textContent:i<6?fmt(list[i]):"●"}));chips.append(b)})}
-  [...chips.children].forEach((b,i)=>b.classList.toggle("sel",i===(chosen??6)));
+    [...T().prayers,w().now,w().auto].forEach((n,i)=>{const b=el("button",{onclick:()=>{mode=i<6?"one":i===6?"now":"auto";chosen=i<6?i:null;leg=-1;chipsUpdate()}},n,el("b",{textContent:i<6?fmt(list[i]):i===6?"●":"▶"}));chips.append(b)})}
+  [...chips.children].forEach((b,i)=>b.classList.toggle("sel",i===(chosen??6)||(i===7&&mode==="auto")));
   const p=place(Date.now());
   why.textContent=chosen===null?`${Math.abs(Math.round(p.alt))}° ${p.alt>=0?w().up:w().down}, ${dirName(p.az)}`:w().why[chosen];
 }
+/* the sun travels from prayer to prayer and rests on each one, without any tap */
+const MOVE=2600,HOLD=2600,still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tour(ms){
+  if(leg<0||ms-legStart>MOVE+HOLD){leg=(leg+1)%6;legStart=ms;chosen=leg;chipsUpdate()}
+  const to=list[leg],from=leg?list[leg-1]:list[0]-45*6e4,k=still?1:Math.min(1,(ms-legStart)/MOVE);
+  if(!isNaN(to)&&!isNaN(from))shown=from+(to-from)*(k<.5?2*k*k:1-(2-2*k)**2/2);
+}
 function frame(ms){
   if(today.classList.contains("on")&&!document.hidden&&ms-lastFrame>32){
-    lastFrame=ms;const goal=chosen===null?Date.now():list[chosen];
-    if(!isNaN(goal))shown=Math.abs(goal-shown)<2e4?goal:shown+(goal-shown)*.12;
+    lastFrame=ms;
+    if(mode==="auto")tour(ms);else{const goal=chosen===null?Date.now():list[chosen];if(!isNaN(goal))shown=Math.abs(goal-shown)<2e4?goal:shown+(goal-shown)*.12}
     draw(ms);
   }
   requestAnimationFrame(frame);
@@ -113,14 +129,21 @@ function sunCheck(){
   const d=turn(b,p.az);
   check.textContent=p.alt>0?w().sunCheck(Math.round(Math.abs(d)),d>0?w().right:w().left):w().noSun;
 }
-let smooth=null;
+let smooth=null,offset_=0;
+const how=el("p",{className:"muted"}),alignBtn=el("button",{}),undo=el("button",{hidden:true});
+check.after(how,el("p",{},alignBtn," ",undo));
+function alignWords(){const up=place(Date.now()).alt>0;how.hidden=alignBtn.hidden=!up;how.textContent=offset_?w().aligned:w().how;alignBtn.textContent=w().align;undo.textContent=w().reset;undo.hidden=!offset_}
+alignBtn.onclick=()=>{const p=place(Date.now());if(smooth===null||p.alt<=0)return;offset_=turn(p.az,smooth);alignWords()};
+undo.onclick=()=>{offset_=0;alignWords()};
+alignWords();setInterval(alignWords,5000);document.querySelector("nav").addEventListener("click",()=>setTimeout(alignWords,100));
 const turnDial=window.heading;
 window.heading=h=>{
   smooth=smooth===null?h:(smooth+turn(h,smooth)*.35+360)%360;
-  if(turnDial)turnDial(smooth);
+  const seen=(smooth+offset_+360)%360;
+  if(turnDial)turnDial(seen);
   if(!$("qibla").classList.contains("on"))return;
-  const b=bearing(),d=turn(b,smooth);needle.style.transform=`rotate(${b}deg)`;
-  info.innerHTML="";info.append(el("strong",{textContent:Math.abs(d)<5?w().facing:`${d>0?w().turnR+" →":"← "+w().turnL} ${Math.round(Math.abs(d))}°`}),`Qibla ${Math.round(b)}°. ${w().you} ${Math.round(smooth)}°.`);
+  const b=bearing(),d=turn(b,seen);needle.style.transform=`rotate(${b}deg)`;
+  info.innerHTML="";info.append(el("strong",{textContent:Math.abs(d)<5?w().facing:`${d>0?w().turnR+" →":"← "+w().turnL} ${Math.round(Math.abs(d))}°`}),`Qibla ${Math.round(b)}°. ${w().you} ${Math.round(seen)}°.`);
 };
 window.compassField=v=>{metal.hidden=v>20&&v<70;metal.textContent=w().field};
 sunCheck();setInterval(sunCheck,5000);
