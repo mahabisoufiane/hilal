@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         super.onPause();
+        stopLocating();
         listen(false);
     }
 
@@ -108,8 +109,9 @@ public class MainActivity extends Activity {
         // Android shows one permission request at a time, so ask for both together.
         asking = true;
         requestPermissions(Build.VERSION.SDK_INT >= 33
-                ? new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_COARSE_LOCATION}
-                : new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+                ? new String[]{Manifest.permission.POST_NOTIFICATIONS,
+                        Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}
+                : new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 1);
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -134,41 +136,61 @@ public class MainActivity extends Activity {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Sends the last known position at once, then a fresh one when the phone has it. */
+    private LocationListener watching;
+    private float bestAccuracy;
+
+    /** Listens to GPS, Wi-Fi and mobile network for 30 seconds and sends each better position. */
     private void locate() {
         if (!mayLocate()) return;
         LocationManager lm = getSystemService(LocationManager.class);
-        Location best = null;
+        stopLocating();
+        bestAccuracy = Float.MAX_VALUE;
+        Location recent = null;
         for (String name : lm.getProviders(true)) {
             try {
                 Location l = lm.getLastKnownLocation(name);
-                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                // An old position could be from another town, so only a recent one counts.
+                if (l != null && System.currentTimeMillis() - l.getTime() < 10 * 60 * 1000
+                        && (recent == null || l.getAccuracy() < recent.getAccuracy())) recent = l;
             } catch (SecurityException ignored) { }
         }
-        if (best != null) send(best);
-        String provider = null;
+        if (recent != null) offer(recent);
+        watching = new LocationListener() {
+            @Override public void onLocationChanged(Location l) { offer(l); }
+            @Override public void onStatusChanged(String n, int status, Bundle extras) { }
+            @Override public void onProviderEnabled(String n) { }
+            @Override public void onProviderDisabled(String n) { }
+        };
+        boolean any = false;
         for (String name : new String[]{"fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}) {
-            if (lm.getProviders(true).contains(name)) { provider = name; break; }
+            if (!lm.getProviders(true).contains(name)) continue;
+            try {
+                lm.requestLocationUpdates(name, 1000, 0, watching, getMainLooper());
+                any = true;
+            } catch (Exception e) {
+                android.util.Log.e("Hilal", "No position from " + name, e);
+            }
         }
-        if (provider == null) {
-            if (best == null) js("window.locationFailed&&locationFailed()");
-            return;
-        }
-        try {
-            lm.requestSingleUpdate(provider, new LocationListener() {
-                @Override public void onLocationChanged(Location l) { send(l); }
-                @Override public void onStatusChanged(String n, int status, Bundle extras) { }
-                @Override public void onProviderEnabled(String n) { }
-                @Override public void onProviderDisabled(String n) { }
-            }, getMainLooper());
-        } catch (Exception e) {
-            android.util.Log.e("Hilal", "Could not get the position", e);
-            if (best == null) js("window.locationFailed&&locationFailed()");
-        }
+        LocationListener started = watching;
+        web.postDelayed(() -> {
+            if (watching != started) return;
+            stopLocating();
+            if (bestAccuracy == Float.MAX_VALUE) js("window.locationFailed&&locationFailed()");
+        }, 30000);
+        if (!any && recent == null) js("window.locationFailed&&locationFailed()");
     }
 
-    private void send(Location l) {
-        js("window.gotLocation&&gotLocation(" + l.getLatitude() + "," + l.getLongitude() + ")");
+    private void stopLocating() {
+        if (watching != null) getSystemService(LocationManager.class).removeUpdates(watching);
+        watching = null;
+    }
+
+    private void offer(Location l) {
+        float accuracy = l.getAccuracy();
+        if (accuracy > bestAccuracy * 0.7f) return;
+        bestAccuracy = accuracy;
+        js("window.gotLocation&&gotLocation(" + l.getLatitude() + "," + l.getLongitude() + "," + accuracy + ")");
+        if (accuracy < 30) stopLocating();
     }
 
     private File surah(String reciter, int n) {
@@ -179,6 +201,26 @@ public class MainActivity extends Activity {
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        /** The town at this position, from the phone's own geocoder (needs internet). */
+        @SuppressWarnings("deprecation")
+        @JavascriptInterface public void placeName(double lat, double lng, String lang) {
+            new Thread(() -> {
+                String name = "";
+                try {
+                    java.util.List<android.location.Address> found = new android.location.Geocoder(
+                            MainActivity.this, new java.util.Locale(lang)).getFromLocation(lat, lng, 1);
+                    if (found != null && !found.isEmpty()) {
+                        android.location.Address a = found.get(0);
+                        name = a.getLocality() != null ? a.getLocality()
+                                : a.getSubAdminArea() != null ? a.getSubAdminArea() : "";
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e("Hilal", "Could not name the place", e);
+                }
+                js("window.gotPlace&&gotPlace(" + org.json.JSONObject.quote(name) + ")");
+            }).start();
+        }
+
         /** Ayah start and end times of one surah, kept on the phone once fetched. */
         @JavascriptInterface public void timings(int read, int sura) {
             if (read < 1 || sura < 1 || sura > 114) return;
@@ -214,6 +256,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openSettings(String what) {
             Intent i = "sound".equals(what)
                     ? new Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)
+                    : "location".equals(what)
+                    ? new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
                     : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", getPackageName(), null));
             startActivity(i);
@@ -232,7 +276,8 @@ public class MainActivity extends Activity {
                 if (mayLocate()) MainActivity.this.locate();
                 else if (!asking) {
                     asking = true;
-                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.ACCESS_FINE_LOCATION}, 1);
                 }
             });
         }

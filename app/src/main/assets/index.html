@@ -319,7 +319,7 @@ Johannesburg,-26.204,28.047,Africa/Johannesburg,MWL,جوهانسبرغ`.split("\
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let lang=get("lang",(navigator.language||"en").slice(0,2));if(!L[lang])lang="en";
 let city=C.find(c=>c.n===get("city"))||C[0],method=get("m:"+city.n,city.m),asrF=+get("asr",1),adj=+get("adj",0);
-const T=()=>L[lang],cname=c=>c.mine?(c.near?"📍 "+cname(c.near):T().mine):lang==="ar"?c.ar:c.n;
+const T=()=>L[lang],cname=c=>c.mine?(get("place","")?"📍 "+get("place",""):c.near?"📍 "+cname(c.near):T().mine):lang==="ar"?c.ar:c.n;
 const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,DAY=864e5;
 /* zone offset in hours. Morocco is fixed to GMT so outdated phones are not an hour off */
 function offset(t,z){if(z==="Africa/Casablanca")return 0;const o={};new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(t).forEach(p=>o[p.type]=+p.value);
@@ -622,5 +622,6 @@ document.addEventListener("click",e=>{
 </script>
 <script src="quran/warsh.js"></script>
 <script src="hifd.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
