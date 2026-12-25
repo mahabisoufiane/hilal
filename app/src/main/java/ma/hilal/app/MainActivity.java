@@ -4,6 +4,11 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.GeomagneticField;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -11,6 +16,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.view.Surface;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +35,46 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private boolean asking;
+    private boolean compassWanted;
+    private float declination;
+    private long lastHeading;
+
+    /** Sends the direction the top of the phone points to, in degrees from true north. */
+    private final SensorEventListener compass = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            long now = System.currentTimeMillis();
+            if (now - lastHeading < 100) return;
+            lastHeading = now;
+            float[] m = new float[9], turned = new float[9], o = new float[3];
+            SensorManager.getRotationMatrixFromVector(m, e.values);
+            int x = SensorManager.AXIS_X, y = SensorManager.AXIS_Y;
+            int screen = getWindowManager().getDefaultDisplay().getRotation();
+            if (screen == Surface.ROTATION_90) { x = SensorManager.AXIS_Y; y = SensorManager.AXIS_MINUS_X; }
+            else if (screen == Surface.ROTATION_180) { x = SensorManager.AXIS_MINUS_X; y = SensorManager.AXIS_MINUS_Y; }
+            else if (screen == Surface.ROTATION_270) { x = SensorManager.AXIS_MINUS_Y; y = SensorManager.AXIS_X; }
+            SensorManager.remapCoordinateSystem(m, x, y, turned);
+            SensorManager.getOrientation(turned, o);
+            double heading = (Math.toDegrees(o[0]) + declination + 360) % 360;
+            js("window.heading&&heading(" + heading + ")");
+        }
+        @Override public void onAccuracyChanged(Sensor s, int accuracy) {
+            js("window.compassWeak&&compassWeak(" + (accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW) + ")");
+        }
+    };
+
+    private void listen(boolean on) {
+        SensorManager sm = getSystemService(SensorManager.class);
+        sm.unregisterListener(compass);
+        if (!on) return;
+        Sensor sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        if (sensor == null) js("window.noCompass&&noCompass()");
+        else sm.registerListener(compass, sensor, SensorManager.SENSOR_DELAY_UI);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        listen(false);
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -81,6 +127,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         js("window.refreshLocation&&refreshLocation()");
+        if (compassWanted) listen(true);
     }
 
     private boolean mayLocate() {
@@ -132,6 +179,14 @@ public class MainActivity extends Activity {
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        @JavascriptInterface public void compass(boolean on, double lat, double lng) {
+            runOnUiThread(() -> {
+                compassWanted = on;
+                declination = new GeomagneticField((float) lat, (float) lng, 0, System.currentTimeMillis()).getDeclination();
+                listen(on);
+            });
+        }
+
         @JavascriptInterface public void locate() {
             runOnUiThread(() -> {
                 if (mayLocate()) MainActivity.this.locate();
