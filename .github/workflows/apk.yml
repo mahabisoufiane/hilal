@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Fetch the six adhan recordings
+        run: |
+          git clone --depth 1 https://github.com/Kiwifu/adhan-mp3 "$RUNNER_TEMP/adhan"
+          mkdir -p app/src/main/assets/adhan
+          get() {
+            f=$(find "$RUNNER_TEMP/adhan" -type f -name "$1" | sort | head -n 1)
+            test -n "$f" || { echo "Missing: $1"; exit 1; }
+            cp "$f" "app/src/main/assets/adhan/$2.mp3"
+          }
+          get 'Ali_Ibn_Ahmad_Mala_HQ*.mp3' makkah
+          get 'Adhan_Al_Haram_Al_Madani_-_Al_Madinah_1_*.mp3' madinah
+          get 'Adhan_Al_Aqsa_-_Jerusalem_*.mp3' aqsa
+          get 'Abdulbasit_Abdusamad_1_*.mp3' abdulbasit
+          get 'Adhan_Fajr_Al_Haram_Al_Maki_*.mp3' fajr_makkah
+          get 'Adhan_Fajr_Al_Haram_Al_Madani_*.mp3' fajr_madinah
+          ls -lh app/src/main/assets/adhan
+      - run: gradle --no-daemon assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Hilal.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Hilal-apk, path: Hilal.apk }
+      - name: Put the APK on the Releases page
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "build-$GITHUB_RUN_NUMBER" Hilal.apk --title "Hilal build $GITHUB_RUN_NUMBER" --notes "Debug build for personal use."

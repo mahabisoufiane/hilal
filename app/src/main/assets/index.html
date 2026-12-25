@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hilal</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/700.css">
+<style>
+:root{--night:#0f1a38;--deep:#172650;--ivory:#efe8d6;--mute:#a9b0c8;--brass:#d2a94f;--teal:#35b39b;--rose:#d9738a;--line:rgba(210,169,79,.28)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--night);color:var(--ivory);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-x:hidden}
+h1,h2,h3,.ar{font-family:Amiri,serif;line-height:1.25}
+h2{font-size:1.7rem;margin:8px 0 12px}
+h3{font-size:1.25rem}
+a{color:var(--brass)}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+section{display:none}
+section.on{display:block;animation:open .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes open{from{opacity:0;clip-path:circle(8% at 50% 0)}to{opacity:1;clip-path:circle(150% at 50% 0)}}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header .ar{font-size:1.5rem;color:var(--brass)}
+select,button{font:inherit;color:var(--ivory);background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.arch{margin:18px auto 14px;text-align:center;position:relative;height:290px}
+.arch svg{position:absolute;inset:0;width:100%;height:100%}
+.arch path{fill:none;stroke:var(--brass);stroke-width:1.5;stroke-dasharray:1000;stroke-dashoffset:1000;animation:draw 2.2s ease forwards}
+.arch path+path{opacity:.4;animation-delay:.25s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.arch div{position:relative;padding-top:78px}
+#nextName{font-size:2rem}
+#count{font-size:3.2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.muted{color:var(--mute);font-size:.95rem}
+.times{list-style:none}
+.times li{display:grid;grid-template-columns:1fr auto 70px;gap:12px;padding:11px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.times li.next{background:linear-gradient(90deg,rgba(53,179,155,.28),transparent);border-radius:8px}
+.times .ar{color:var(--mute)}
+.times span:last-child{text-align:end;font-weight:700}
+.note{border-inline-start:3px solid var(--teal);padding:8px 12px;margin:14px 0;background:var(--deep);border-radius:8px}
+.warn{border-color:var(--rose)}
+.nav-month{display:flex;justify-content:space-between;align-items:center;text-align:center}
+#ring{width:100%;max-width:420px;display:block;margin:6px auto;touch-action:manipulation}
+.day{cursor:pointer}
+.day .spin{animation:pop .6s both cubic-bezier(.3,1.5,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{opacity:0;transform:scale(0) rotate(-90deg)}}
+.halo{animation:halo 2.4s ease-in-out infinite}
+@keyframes halo{50%{opacity:.25}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:.92rem}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-family:Amiri,serif;font-size:1.2rem}
+details p{margin-top:8px}
+ul.plain{list-style:none}
+ul.plain li{padding:12px 0;border-bottom:1px solid var(--line)}
+#dial{display:block;margin:10px auto;width:260px}
+#needle{transform-origin:130px 130px;transition:transform 1.6s cubic-bezier(.3,1.35,.4,1)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,26,56,.94);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:104px;background:none;border:0;padding:10px 2px;color:var(--mute)}
+nav button[aria-current=true]{color:var(--night);background:var(--brass);font-weight:700}
+select{max-width:100%;min-width:0}
+.bar{display:flex;gap:8px;min-width:0;justify-content:flex-end}.bar select{flex:0 1 auto;padding:8px 6px}
+.settings{display:grid;gap:8px;margin-top:12px}
+.settings label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.settings select{max-width:65%}
+nav button{font-size:.82rem;min-width:0}
+audio{width:100%;margin:10px 0}
+.field{display:grid;gap:4px;margin-top:10px}.field select,input[type=file]{width:100%;font:inherit;color:var(--ivory)}
+.btn{display:inline-block;border:1px solid var(--brass);border-radius:10px;padding:8px 14px;text-decoration:none;margin:4px 0}
+#scene{display:block;width:calc(100% + 32px);margin:10px -16px 0;aspect-ratio:390/400}
+.scrub{display:flex;align-items:center;gap:8px;margin:0 0 6px}.scrub input{flex:1;min-width:0;accent-color:var(--brass)}
+.hero{text-align:center;margin:-24px 0 14px;position:relative}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-delay:0s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="wrap">
+<header><span class="ar" lang="ar">هلال</span><div class="bar"><select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select><select id="city"></select></div></header>
+
+<section id="today" class="on">
+ <canvas id="scene" role="img" aria-label="Animated Moroccan mosque"></canvas>
+ <p style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:30px"><label class="btn"><span data-i="myPhoto"></span><input type="file" id="photo" accept="image/*" hidden></label><button id="noPhoto" data-i="noPhoto" hidden></button></p>
+ <p class="muted" id="photoMsg" style="margin-bottom:30px" hidden></p>
+ <div class="hero"><p id="hdate" class="muted"></p><h1 id="nextName"></h1><p id="count"></p><p id="gdate" class="muted"></p></div>
+ <div class="scrub" dir="ltr"><button id="playDay" aria-label="Play a whole day">▶</button><input type="range" id="scrub" min="0" max="23.99" step="0.05" value="12" aria-label="Time of day"><span id="sceneTime" class="muted"></span><button id="nowBtn" data-i="now"></button></div>
+ <p class="note" id="todayNote"></p>
+ <ul class="times" id="times"></ul>
+ <details><summary data-i="adhan"></summary>
+  <p data-i="adhanHelp" class="muted"></p>
+  <p><a class="btn" href="https://prayertime.live/adhan" target="_blank" rel="noopener">prayertime.live</a> <a class="btn" href="https://www.assabile.com/adhan-call-prayer" target="_blank" rel="noopener">assabile.com</a></p>
+  <label class="field"><span data-i="addFiles"></span><input type="file" id="files" accept="audio/*" multiple></label>
+  <label class="field"><span data-i="vFajr"></span><select id="vF"></select></label>
+  <label class="field"><span data-i="vOther"></span><select id="vO"></select></label>
+  <p><button id="test" data-i="test"></button> <button id="stop" data-i="stop"></button></p>
+  <p class="muted" id="adhanMsg" aria-live="polite"></p><audio id="adhanPlayer"></audio>
+ </details>
+ <details><summary data-i="settings"></summary><div class="settings">
+  <label><span data-i="method"></span><select id="method"></select></label>
+  <label><span data-i="asr"></span><select id="asr"></select></label>
+  <label><span data-i="adj"></span><select id="adj"></select></label>
+  <button id="geo" data-i="geo"></button><p class="muted" id="geoMsg" aria-live="polite"></p>
+ </div></details>
+ <p class="muted" style="margin-top:10px" data-i="calcNote"></p>
+</section>
+<section id="month">
+ <div class="nav-month"><button id="prev">‹</button><div><h2 id="mTitle" style="margin:0"></h2><p class="muted" id="mSub"></p></div><button id="next">›</button></div>
+ <svg id="ring" viewBox="0 0 400 400" role="group" direction="ltr"></svg>
+ <div class="legend"><span><i style="background:var(--teal)"></i><b data-i="lFast"></b></span><span><i style="background:var(--brass)"></i><b data-i="lRam"></b></span><span><i style="background:var(--rose)"></i><b data-i="lNo"></b></span><span><i style="background:none;border:2px dashed var(--ivory)"></i><b data-i="lHij"></b></span></div>
+ <div class="note" id="info" aria-live="polite"></div>
+ <h3 data-i="nextFast"></h3><ul class="plain" id="upcoming"></ul>
+</section>
+<section id="fast"><h2 data-i="whyTitle"></h2><div id="reasons"></div><p class="note warn" data-i="fastWarn"></p></section>
+<section id="hijama"><h2 data-i="hTitle"></h2><p data-i="hIntro"></p><ul class="plain" id="hDates"></ul><p class="note" data-i="hDebate"></p>
+ <p class="note warn"><span data-i="hSafe"></span> <a href="https://nccih.nih.gov/news/cupping" target="_blank" rel="noopener" data-i="hLink"></a></p></section>
+<section id="news"><h2 data-i="newsTitle"></h2><p class="muted" data-i="newsNote"></p><ul class="plain" id="newsList"></ul></section>
+<section id="quran"><h2 data-i="quranTitle"></h2><p class="muted" data-i="quranNote"></p>
+ <label class="field"><span data-i="reciter"></span><select id="reciter"></select></label>
+ <label class="field"><span data-i="surah"></span><select id="surah"></select></label>
+ <audio id="quranPlayer" controls preload="none"></audio>
+ <p class="note" id="qMsg" hidden></p>
+ <a class="btn" id="qLink" target="_blank" rel="noopener" data-i="openAudio"></a>
+</section>
+<section id="qibla"><h2 data-i="qibla"></h2><svg id="dial" viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="118" fill="#172650" stroke="#d2a94f"/><g stroke="#d2a94f" opacity=".3" fill="none"><rect x="60" y="60" width="140" height="140"/><rect x="60" y="60" width="140" height="140" transform="rotate(45 130 130)"/></g><g fill="#efe8d6" text-anchor="middle" font-size="16"><text x="130" y="32">N</text><text x="236" y="136">E</text><text x="130" y="240">S</text><text x="24" y="136">W</text></g><g id="needle"><path d="M130 34L142 130H118Z" fill="#35b39b"/><rect x="121" y="44" width="18" height="18" fill="#0f1a38" stroke="#d2a94f" stroke-width="2"/></g><circle cx="130" cy="130" r="8" fill="#d2a94f"/></svg><p id="qText" style="text-align:center"></p><p class="muted" style="text-align:center" data-i="north"></p></section>
+</div>
+<nav aria-label="Sections"></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const L={
+en:{loc:"en-GB",months:["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Ula","Jumada al-Akhira","Rajab","Sha'ban","Ramadan","Shawwal","Dhul Qa'dah","Dhul Hijjah"],
+prayers:["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"],tabs:["Today","Month","Fasting","Hijama","News","Qibla"],
+at:(p,t)=>p+" at "+t,today:"Today: ",noFast:"Today has no special fast.",settings:"Calculation settings",method:"Method",asr:"Asr",asrO:["Standard","Hanafi"],adj:"Hijri date adjustment (days)",geo:"Use my location",geoNo:"Location is not available here. Pick a city from the list.",mine:"My location",
+calcNote:"Calculated times. Check against your local mosque. This web version does not play the adhan.",
+lFast:"Recommended fast",lRam:"Ramadan",lNo:"No fasting",lHij:"Hijama date",nextFast:"Next days to fast",est:" (estimated)",estEnd:" (end date estimated)",to:" to ",none:"No special fast listed",alsoH:"Also a reported hijama date (see Hijama)",ordinary:"ordinary day",
+w:{ram:"Ramadan: obligatory fast",fitr:"Eid al-Fitr: no fasting",adha:"Eid al-Adha: no fasting",tash:"Days of Tashriq: no fasting",arafah:"Day of Arafah (if not on Hajj)",dh:"First days of Dhul Hijjah",ashura:"Ashura",tasua:"9 Muharram, with Ashura",white:"White day",mon:"Monday",thu:"Thursday",shaw:"Good day for one of the six of Shawwal",muh:"Muharram: voluntary fasting encouraged"},
+whyTitle:"Why fast on these days",
+reasons:[["Monday and Thursday","The Prophet ﷺ said deeds are presented on these two days and he liked to be fasting when his were. Monday is also the day he was born and first received revelation.","Tirmidhi 747, Muslim 1162"],["White days: 13, 14, 15","Three fasts each month, together with Ramadan, count like fasting all the time. These nights have the full, bright moon.","Muslim 1162, an-Nasa'i. Not on 13 Dhul Hijjah."],["Arafah: 9 Dhul Hijjah","Hoped to expiate the sins of the year before and the year after. For those not on Hajj.","Muslim 1162"],["Ashura: 10 Muharram, with the 9th","Hoped to expiate the sins of the past year. The Prophet ﷺ intended to add the 9th.","Muslim 1162 and 1134"],["Six days of Shawwal","After Ramadan, they make it like fasting the whole year. They need not be consecutive. Never on Eid day.","Muslim 1164"],["Muharram and early Dhul Hijjah","Muharram is described as the best month for voluntary fasting. The first nine days of Dhul Hijjah are also recommended.","Muslim 1163, Abu Dawud"],["Days with no fasting","Eid al-Fitr, Eid al-Adha and the three days after it (11 to 13 Dhul Hijjah).",""]],
+fastWarn:"If you are ill, pregnant, breastfeeding or take medicine such as insulin, ask a doctor and a scholar before fasting.",
+hTitle:"Hijama timing",hIntro:"A report names the 17th, 19th and 21st of the lunar month.",hDebate:"Scholars disagree. Al-Albani graded the report in Abu Dawud 3861 hasan. Others, including Ibn Hajar, held that the reports on set days are not authentic.",
+hSafe:"Safety first. Medical evidence for benefit is weak. Wet cupping can cause infection, scarring and, if repeated, anaemia. See a doctor first if you take blood thinners, bleed easily, have anaemia, heart disease or diabetes, or are pregnant. Use only a trained practitioner with new, sterile, single-use equipment.",hLink:"US health agency summary",
+newsTitle:"News",newsNote:"A fixed selection gathered on 25 December 2026. It does not update by itself.",
+news:["Hajj 2027 registration opens for Saudi citizens and residents","Direct Hajj programme: bookings open on 9 January 2027","New Zealand council turns down free Muslim burial plots","US mosques tighten security after a deadly shooting in Milwaukee","Morocco set 1 Rajab 1448 on 11 December"],
+qibla:"Qibla",qText:(c,b)=>`From ${c}, face ${b}° from north.`,north:"Measured from true north. Use a compass or a map to find north."},
+fr:{loc:"fr-FR",months:["Mouharram","Safar","Rabi al-Awwal","Rabi al-Thani","Joumada al-Oula","Joumada al-Thania","Rajab","Chaâbane","Ramadan","Chawwal","Dhou al-Qi'da","Dhou al-Hijja"],
+prayers:["Fajr","Lever du soleil","Dhuhr","Asr","Maghrib","Isha"],tabs:["Accueil","Mois","Jeûne","Hijama","Actus","Qibla"],
+at:(p,t)=>p+" à "+t,today:"Aujourd'hui : ",noFast:"Pas de jeûne particulier aujourd'hui.",settings:"Réglages du calcul",method:"Méthode",asr:"Asr",asrO:["Standard","Hanafite"],adj:"Correction de la date hégirienne (jours)",geo:"Utiliser ma position",geoNo:"La position n'est pas disponible ici. Choisissez une ville dans la liste.",mine:"Ma position",
+calcNote:"Horaires calculés. Vérifiez avec votre mosquée. Cette version web ne diffuse pas l'adhan.",
+lFast:"Jeûne recommandé",lRam:"Ramadan",lNo:"Jeûne interdit",lHij:"Date de hijama",nextFast:"Prochains jours de jeûne",est:" (estimation)",estEnd:" (fin estimée)",to:" au ",none:"Pas de jeûne particulier",alsoH:"Aussi une date de hijama rapportée (voir Hijama)",ordinary:"jour ordinaire",
+w:{ram:"Ramadan : jeûne obligatoire",fitr:"Aïd al-Fitr : pas de jeûne",adha:"Aïd al-Adha : pas de jeûne",tash:"Jours de Tachriq : pas de jeûne",arafah:"Jour d'Arafat (hors Hajj)",dh:"Premiers jours de Dhou al-Hijja",ashura:"Achoura",tasua:"9 Mouharram, avec Achoura",white:"Jour blanc",mon:"Lundi",thu:"Jeudi",shaw:"Bon jour pour l'un des six de Chawwal",muh:"Mouharram : jeûne surérogatoire encouragé"},
+whyTitle:"Pourquoi jeûner ces jours",
+reasons:[["Lundi et jeudi","Le Prophète ﷺ a dit que les œuvres sont présentées ces deux jours et qu'il aimait alors être en état de jeûne. Le lundi est aussi le jour de sa naissance et de la première révélation.","Tirmidhi 747, Muslim 1162"],["Jours blancs : 13, 14, 15","Trois jours par mois, avec le Ramadan, comptent comme un jeûne permanent. La lune est alors pleine et lumineuse.","Muslim 1162, an-Nasa'i. Pas le 13 Dhou al-Hijja."],["Arafat : 9 Dhou al-Hijja","On espère l'expiation des péchés de l'année passée et de la suivante. Pour ceux qui ne font pas le Hajj.","Muslim 1162"],["Achoura : 10 Mouharram, avec le 9","On espère l'expiation des péchés de l'année passée. Le Prophète ﷺ comptait ajouter le 9.","Muslim 1162 et 1134"],["Six jours de Chawwal","Après le Ramadan, ils équivalent au jeûne de toute l'année. Pas forcément consécutifs. Jamais le jour de l'Aïd.","Muslim 1164"],["Mouharram et début de Dhou al-Hijja","Mouharram est décrit comme le meilleur mois pour le jeûne surérogatoire. Les neuf premiers jours de Dhou al-Hijja sont aussi recommandés.","Muslim 1163, Abou Dawoud"],["Jours sans jeûne","Aïd al-Fitr, Aïd al-Adha et les trois jours suivants (11 à 13 Dhou al-Hijja).",""]],
+fastWarn:"En cas de maladie, grossesse, allaitement ou traitement comme l'insuline, demandez à un médecin et à un savant avant de jeûner.",
+hTitle:"Quand faire la hijama",hIntro:"Un récit cite les 17e, 19e et 21e jours du mois lunaire.",hDebate:"Les savants divergent. Al-Albani a jugé hasan le récit d'Abou Dawoud 3861. D'autres, dont Ibn Hajar, estiment que les récits sur des jours précis ne sont pas authentiques.",
+hSafe:"La sécurité d'abord. Les preuves médicales d'un bénéfice sont faibles. La hijama peut causer une infection, des cicatrices et, si elle est répétée, une anémie. Consultez d'abord un médecin si vous prenez des anticoagulants, saignez facilement, avez une anémie, une maladie cardiaque, un diabète ou êtes enceinte. Uniquement avec un praticien formé et du matériel neuf, stérile et à usage unique.",hLink:"Résumé d'une agence de santé américaine (en anglais)",
+newsTitle:"Actualités",newsNote:"Sélection fixe réunie le 25 décembre 2026. Elle ne se met pas à jour toute seule. Les liens sont en anglais, sauf Hespress.",
+news:["Ouverture des inscriptions au Hajj 2027 pour les résidents d'Arabie saoudite","Hajj direct : les réservations ouvrent le 9 janvier 2027","Un conseil néo-zélandais refuse des concessions gratuites pour les musulmans","Les mosquées américaines renforcent leur sécurité après une fusillade mortelle à Milwaukee","Le Maroc a fixé le 1er Rajab 1448 au 11 décembre"],
+qibla:"Qibla",qText:(c,b)=>`Depuis ${c}, orientez-vous à ${b}° du nord.`,north:"Mesuré depuis le nord géographique. Trouvez le nord avec une boussole ou une carte."},
+ar:{loc:"ar-MA",months:["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"],
+prayers:["الفجر","الشروق","الظهر","العصر","المغرب","العشاء"],tabs:["اليوم","الشهر","الصيام","الحجامة","الأخبار","القبلة"],
+at:(p,t)=>p+" على "+t,today:"اليوم: ",noFast:"لا يوجد صيام خاص اليوم.",settings:"إعدادات الحساب",method:"طريقة الحساب",asr:"العصر",asrO:["الجمهور","الحنفي"],adj:"تعديل التاريخ الهجري (بالأيام)",geo:"استعمال موقعي",geoNo:"تعذر تحديد الموقع هنا. اختر مدينة من القائمة.",mine:"موقعي",
+calcNote:"المواقيت محسوبة. تحقق منها مع مسجدك. هذه النسخة لا تشغّل الأذان.",
+lFast:"صيام مستحب",lRam:"رمضان",lNo:"يحرم الصيام",lHij:"موعد حجامة",nextFast:"أيام الصيام القادمة",est:" (تقديري)",estEnd:" (نهاية الشهر تقديرية)",to:" إلى ",none:"لا يوجد صيام خاص",alsoH:"وهو أيضا من أيام الحجامة الواردة (انظر الحجامة)",ordinary:"يوم عادي",
+w:{ram:"رمضان: صيام واجب",fitr:"عيد الفطر: يحرم الصيام",adha:"عيد الأضحى: يحرم الصيام",tash:"أيام التشريق: لا صيام",arafah:"يوم عرفة (لغير الحاج)",dh:"أوائل ذي الحجة",ashura:"عاشوراء",tasua:"تاسوعاء، مع عاشوراء",white:"من الأيام البيض",mon:"الاثنين",thu:"الخميس",shaw:"يوم مناسب لصيام ست من شوال",muh:"المحرم: يستحب فيه التطوع"},
+whyTitle:"لماذا نصوم هذه الأيام",
+reasons:[["الاثنين والخميس","أخبر النبي ﷺ أن الأعمال تعرض فيهما وأحب أن يعرض عمله وهو صائم. والاثنين يوم ولد فيه وأنزل عليه فيه.","الترمذي 747، مسلم 1162"],["الأيام البيض: 13 و14 و15","صيام ثلاثة أيام من كل شهر مع رمضان كصيام الدهر. وفي لياليها يكتمل القمر.","مسلم 1162، النسائي. ولا يصام 13 ذي الحجة."],["عرفة: 9 ذي الحجة","يرجى أن يكفر السنة التي قبله والتي بعده. لغير الحاج.","مسلم 1162"],["عاشوراء: 10 محرم مع التاسع","يرجى أن يكفر السنة التي قبله. وعزم النبي ﷺ على صيام التاسع معه.","مسلم 1162 و1134"],["ست من شوال","من أتبع رمضان بها كان كصيام الدهر. ولا يشترط تتابعها، ولا تصام يوم العيد.","مسلم 1164"],["المحرم وأوائل ذي الحجة","المحرم أفضل الشهور لصيام التطوع، ويستحب صيام التسع الأولى من ذي الحجة.","مسلم 1163، أبو داود"],["أيام لا تصام","عيد الفطر وعيد الأضحى وأيام التشريق (11 إلى 13 ذي الحجة).",""]],
+fastWarn:"إذا كنت مريضا أو حاملا أو مرضعا أو تتناول دواء كالأنسولين، فاستشر طبيبا وعالما قبل الصيام.",
+hTitle:"أوقات الحجامة",hIntro:"ورد حديث بذكر 17 و19 و21 من الشهر القمري.",hDebate:"المسألة خلافية: حسّن الألباني حديث أبي داود 3861، ورأى آخرون، منهم ابن حجر، أن أحاديث تحديد الأيام لا تصح.",
+hSafe:"السلامة أولا. الأدلة الطبية على الفائدة ضعيفة. قد تسبب الحجامة عدوى وندوبا، ومع تكرارها فقر الدم. استشر الطبيب أولا إذا كنت تتناول مميعات الدم أو تنزف بسهولة أو تعاني فقر الدم أو مرض القلب أو السكري أو كنت حاملا. لا تحتجم إلا عند مختص مدرب بأدوات جديدة معقمة تستعمل مرة واحدة.",hLink:"ملخص من هيئة صحية أمريكية (بالإنجليزية)",
+newsTitle:"الأخبار",newsNote:"مختارات ثابتة جمعت يوم 25 دجنبر 2026 ولا تتحدث تلقائيا.",
+news:["فتح التسجيل لحج 2027 للمواطنين والمقيمين في السعودية","الحج المباشر: يفتح الحجز يوم 9 يناير 2027","مجلس في نيوزيلندا يرفض منح قبور مجانية للمسلمين","مساجد أمريكا تشدد الأمن بعد إطلاق نار قاتل في ميلووكي","المغرب يحدد فاتح رجب 1448 يوم 11 دجنبر"],
+qibla:"القبلة",qText:(c,b)=>`من ${c}، اتجه بزاوية ${b}° من الشمال.`,north:"الزاوية من الشمال الجغرافي. حدد الشمال ببوصلة أو خريطة."}};
+Object.entries({"en": {"adhan": "Adhan voice", "adhanHelp": "Get adhan recordings from these sites, then add the MP3 files here. They stay on this device. The adhan plays only while this page is open.", "addFiles": "Add adhan MP3 files", "vFajr": "Voice for Fajr", "vOther": "Voice for other prayers", "test": "Play", "stop": "Stop", "none": "No file added", "blocked": "The browser blocked the sound. Press Play once.", "notSaved": "The files could not be saved, so they will be gone when you close the page.", "quranTitle": "Quran, Warsh reading", "quranNote": "Warsh from Nafi'. Audio from mp3quran.net.", "reciter": "Reciter", "surah": "Surah", "openAudio": "Open the audio", "qErr": "It cannot play inside this page. Use the button below to open it.", "tab": "Quran", "std": "Standard (Maliki, Shafi'i, Hanbali)", "mal": "In the Maliki school, Imam Malik was wary of this fast being taken as part of Ramadan, so ask your local scholar."}, "fr": {"adhan": "Voix de l'adhan", "adhanHelp": "Téléchargez des adhans sur ces sites, puis ajoutez les fichiers MP3 ici. Ils restent sur cet appareil. L'adhan ne se déclenche que si la page est ouverte.", "addFiles": "Ajouter des fichiers MP3", "vFajr": "Voix pour le Fajr", "vOther": "Voix pour les autres prières", "test": "Écouter", "stop": "Arrêter", "none": "Aucun fichier ajouté", "blocked": "Le navigateur a bloqué le son. Appuyez une fois sur Écouter.", "notSaved": "Les fichiers n'ont pas pu être enregistrés et disparaîtront à la fermeture de la page.", "quranTitle": "Coran, lecture Warch", "quranNote": "Warch d'après Nafi'. Audio de mp3quran.net.", "reciter": "Récitateur", "surah": "Sourate", "openAudio": "Ouvrir l'audio", "qErr": "La lecture est impossible dans cette page. Ouvrez l'audio avec le bouton ci-dessous.", "tab": "Coran", "std": "Standard (malikite, chaféite, hanbalite)", "mal": "Dans l'école malikite, l'imam Malik craignait que ce jeûne soit pris pour une partie du Ramadan ; demandez à un savant."}, "ar": {"adhan": "صوت الأذان", "adhanHelp": "حمّل تسجيلات الأذان من هذين الموقعين ثم أضف ملفات MP3 هنا. تبقى على هذا الجهاز. لا يُرفع الأذان إلا والصفحة مفتوحة.", "addFiles": "إضافة ملفات الأذان", "vFajr": "صوت أذان الفجر", "vOther": "صوت باقي الصلوات", "test": "تشغيل", "stop": "إيقاف", "none": "لم تتم إضافة أي ملف", "blocked": "منع المتصفح الصوت. اضغط على تشغيل مرة واحدة.", "notSaved": "تعذر حفظ الملفات وستضيع عند إغلاق الصفحة.", "quranTitle": "القرآن الكريم برواية ورش", "quranNote": "ورش عن نافع. الصوت من موقع mp3quran.net.", "reciter": "القارئ", "surah": "السورة", "openAudio": "فتح التلاوة", "qErr": "تعذر التشغيل داخل الصفحة. افتح التلاوة بالزر أسفله.", "tab": "القرآن", "std": "الجمهور (المالكية والشافعية والحنابلة)", "mal": "وكره الإمام مالك صيامها خشية أن تلحق برمضان، فاسأل أهل العلم."}}).forEach(([k,x])=>{const t=L[k];Object.assign(t,{adhan:x.adhan,adhanHelp:x.adhanHelp,addFiles:x.addFiles,vFajr:x.vFajr,vOther:x.vOther,test:x.test,stop:x.stop,noFile:x.none,blocked:x.blocked,notSaved:x.notSaved,quranTitle:x.quranTitle,quranNote:x.quranNote,reciter:x.reciter,surah:x.surah,openAudio:x.openAudio,qErr:x.qErr});t.asrO[0]=x.std;t.tabs.splice(1,0,x.tab);t.reasons[4][1]+=" "+x.mal});
+const RECITERS=[["العيون الكوشي","laayoun-kouchi/r1"],["محمود خليل الحصري","mahmoud-husary/r3"],["القارئ ياسين","yassen-jazairi/r1"],["عبد المجيب بنكيران","abdelmoujib-benkirane/r1"],["مصطفى غربي","mustapha-gharbi/r1"],["رشيد بلعالية","rachid-belalia/r1"],["محمد سايد","muhammad-saayed/r1"],["إبراهيم الدوسري","ibrahim-dosari/r1"],["أحمد ديبان","ahmad-deeban/r7"]];
+const SURAHS="الفاتحة،البقرة،آل عمران،النساء،المائدة،الأنعام،الأعراف،الأنفال،التوبة،يونس،هود،يوسف،الرعد،إبراهيم،الحجر،النحل،الإسراء،الكهف،مريم،طه،الأنبياء،الحج،المؤمنون،النور،الفرقان،الشعراء،النمل،القصص،العنكبوت،الروم،لقمان،السجدة،الأحزاب،سبأ،فاطر،يس،الصافات،ص،الزمر،غافر،فصلت،الشورى،الزخرف،الدخان،الجاثية،الأحقاف،محمد،الفتح،الحجرات،ق،الذاريات،الطور،النجم،القمر،الرحمن،الواقعة،الحديد،المجادلة،الحشر،الممتحنة،الصف،الجمعة،المنافقون،التغابن،الطلاق،التحريم،الملك،القلم،الحاقة،المعارج،نوح،الجن،المزمل،المدثر،القيامة،الإنسان،المرسلات،النبأ،النازعات،عبس،التكوير،الانفطار،المطففين،الانشقاق،البروج،الطارق،الأعلى،الغاشية،الفجر،البلد،الشمس،الليل،الضحى،الشرح،التين،العلق،القدر،البينة،الزلزلة،العاديات،القارعة،التكاثر،العصر،الهمزة،الفيل،قريش،الماعون،الكوثر،الكافرون،النصر،المسد،الإخلاص،الفلق،الناس".split("،");
+L.en.now="Now";L.fr.now="Direct";L.ar.now="الآن";
+Object.assign(L.en,{myPhoto:"Use my mosque photo",noPhoto:"Back to drawing",photoErr:"That photo could not be opened. Try a JPG."});
+Object.assign(L.fr,{myPhoto:"Utiliser ma photo de mosquée",noPhoto:"Revenir au dessin",photoErr:"Impossible d'ouvrir cette photo. Essayez un JPG."});
+Object.assign(L.ar,{myPhoto:"استعمال صورة مسجدي",noPhoto:"العودة إلى الرسم",photoErr:"تعذر فتح الصورة. جرّب صيغة JPG."});
+const LINKS=[["https://saudigazette.com.sa/article/667206/saudi-arabia/hajj-ministry-opens-registration-for-domestic-pilgrims-for-2027-hajj-season","Saudi Gazette, 24/12"],["https://saudigazette.com.sa/article/666672/saudi-arabia/registration-opens-for-2027-hajj-from-countries-under-direct-hajj-program","Saudi Gazette, 01/12"],["https://www.muslimnetwork.tv/","Muslim Network TV, 24/12"],["https://pakistan.shafaqna.com/EN/345505","Shafaqna, 25/12"],["https://fr.hespress.com/499813-le-1er-rajab-1448-correspondera-au-vendredi-11-decembre.html","Hespress, 09/12"]];
+/* methods: fajr angle, isha angle (or minutes after maghrib) */
+const M={MA:["Maroc (Habous)",19,17],MWL:["Muslim World League",18,17],ISNA:["ISNA (North America)",15,15],EG:["Egypt",19.5,17.5],UQ:["Umm al-Qura (Makkah)",18.5,0],KA:["Karachi",18,18],FR:["France (12°)",12,12],TR:["Türkiye (approx.)",18,17]};
+/* name, lat, lng, zone, method, arabic */
+const C=`Casablanca,33.573,-7.590,Africa/Casablanca,MA,الدار البيضاء
+Rabat,34.021,-6.842,Africa/Casablanca,MA,الرباط
+Marrakech,31.630,-7.981,Africa/Casablanca,MA,مراكش
+Fès,34.033,-5.000,Africa/Casablanca,MA,فاس
+Tanger,35.760,-5.834,Africa/Casablanca,MA,طنجة
+Agadir,30.428,-9.598,Africa/Casablanca,MA,أكادير
+Oujda,34.681,-1.909,Africa/Casablanca,MA,وجدة
+Meknès,33.894,-5.547,Africa/Casablanca,MA,مكناس
+Makkah,21.423,39.826,Asia/Riyadh,UQ,مكة المكرمة
+Madinah,24.470,39.611,Asia/Riyadh,UQ,المدينة المنورة
+Riyadh,24.714,46.675,Asia/Riyadh,UQ,الرياض
+Dubai,25.205,55.271,Asia/Dubai,MWL,دبي
+Doha,25.285,51.531,Asia/Qatar,UQ,الدوحة
+Kuwait,29.376,47.977,Asia/Kuwait,MWL,الكويت
+Amman,31.954,35.911,Asia/Amman,MWL,عمان
+Jerusalem,31.768,35.214,Asia/Jerusalem,MWL,القدس
+Beirut,33.894,35.502,Asia/Beirut,MWL,بيروت
+Baghdad,33.315,44.366,Asia/Baghdad,MWL,بغداد
+Cairo,30.044,31.236,Africa/Cairo,EG,القاهرة
+Algiers,36.754,3.059,Africa/Algiers,MWL,الجزائر
+Tunis,36.807,10.182,Africa/Tunis,MWL,تونس
+Tripoli,32.887,13.191,Africa/Tripoli,EG,طرابلس
+Nouakchott,18.074,-15.958,Africa/Nouakchott,MWL,نواكشوط
+Dakar,14.716,-17.467,Africa/Dakar,MWL,داكار
+Lagos,6.524,3.379,Africa/Lagos,MWL,لاغوس
+Istanbul,41.008,28.978,Europe/Istanbul,TR,إسطنبول
+Paris,48.857,2.352,Europe/Paris,FR,باريس
+Marseille,43.296,5.370,Europe/Paris,FR,مرسيليا
+Lyon,45.764,4.836,Europe/Paris,FR,ليون
+Brussels,50.850,4.352,Europe/Brussels,MWL,بروكسل
+Amsterdam,52.368,4.904,Europe/Amsterdam,MWL,أمستردام
+London,51.507,-0.128,Europe/London,MWL,لندن
+Berlin,52.520,13.405,Europe/Berlin,MWL,برلين
+Madrid,40.417,-3.704,Europe/Madrid,MWL,مدريد
+Rome,41.903,12.496,Europe/Rome,MWL,روما
+Stockholm,59.329,18.069,Europe/Stockholm,MWL,ستوكهولم
+Oslo,59.914,10.752,Europe/Oslo,MWL,أوسلو
+Moscow,55.756,37.617,Europe/Moscow,MWL,موسكو
+Karachi,24.861,67.001,Asia/Karachi,KA,كراتشي
+Delhi,28.614,77.209,Asia/Kolkata,KA,دلهي
+Dhaka,23.810,90.413,Asia/Dhaka,KA,دكا
+Kuala Lumpur,3.139,101.687,Asia/Kuala_Lumpur,MWL,كوالالمبور
+Jakarta,-6.209,106.846,Asia/Jakarta,MWL,جاكرتا
+Tokyo,35.677,139.650,Asia/Tokyo,MWL,طوكيو
+Sydney,-33.869,151.209,Australia/Sydney,MWL,سيدني
+New York,40.713,-74.006,America/New_York,ISNA,نيويورك
+Chicago,41.878,-87.630,America/Chicago,ISNA,شيكاغو
+Los Angeles,34.052,-118.244,America/Los_Angeles,ISNA,لوس أنجلوس
+Toronto,43.653,-79.383,America/Toronto,ISNA,تورونتو
+Montréal,45.502,-73.567,America/Toronto,ISNA,مونتريال
+São Paulo,-23.551,-46.633,America/Sao_Paulo,MWL,ساو باولو
+Johannesburg,-26.204,28.047,Africa/Johannesburg,MWL,جوهانسبرغ`.split("\n").map(r=>{const[n,a,o,z,m,ar]=r.split(",");return{n,lat:+a,lng:+o,z,m,ar}});
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let lang=get("lang",(navigator.language||"en").slice(0,2));if(!L[lang])lang="en";
+let city=C.find(c=>c.n===get("city"))||C[0],method=get("m:"+city.n,city.m),asrF=+get("asr",1),adj=+get("adj",0);
+const T=()=>L[lang],cname=c=>c.mine?T().mine:lang==="ar"?c.ar:c.n;
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,DAY=864e5;
+/* zone offset in hours. Morocco is fixed to GMT so outdated phones are not an hour off */
+function offset(t,z){if(z==="Africa/Casablanca")return 0;const o={};new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(t).forEach(p=>o[p.type]=+p.value);
+ return Math.round((Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute)-t)/9e5)/4}
+/* noon UTC of the calendar date in the city */
+const civil=t=>{const d=new Date(t+offset(t,city.z)*36e5);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),12)};
+function sun(jd){const d=jd-2451545,g=rad((357.529+.98560028*d)%360),q=(280.459+.98564736*d)%360,l=rad((q+1.915*Math.sin(g)+.02*Math.sin(2*g))%360),e=rad(23.439-.00000036*d);
+ let ra=(deg(Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)))/15+24)%24,eq=q/15-ra;eq=((eq+36)%24)-12;return{dec:Math.asin(Math.sin(e)*Math.sin(l)),eq}}
+/* returns UTC timestamps */
+function times(day,c=city,mk=method,af=asrF){const s=sun(day/DAY+2440587.5-c.lng/360),noon=12-c.lng/15-s.eq,p=rad(c.lat),[,fa,ia]=M[mk],ma=mk==="MA";
+ const at=alt=>{const x=(Math.sin(rad(alt))-Math.sin(p)*Math.sin(s.dec))/(Math.cos(p)*Math.cos(s.dec));return Math.abs(x)>1?NaN:deg(Math.acos(x))/15};
+ const rise=noon-at(-.833),set=noon+at(-.833),night=24-(set-rise);
+ /* high latitudes: cap Fajr and Isha to a share of the night */
+ let fajr=noon-at(-fa);if(!(rise-fajr<=night*fa/60))fajr=rise-night*fa/60;
+ let magh=set+(ma?5/60:0),isha;
+ if(mk==="UQ")isha=magh+(hijri(day).m===9?2:1.5);else{isha=noon+at(-ia);if(!(isha-set<=night*ia/60))isha=set+night*ia/60}
+ const asr=noon+at(deg(Math.atan(1/(af+Math.tan(Math.abs(p-s.dec))))));
+ const base=day-12*36e5;
+ return[fajr,rise-(ma?3/60:0),noon+(ma?5/60:0),asr,magh,isha].map(h=>base+h*36e5)}
+const fmt=t=>{if(isNaN(t))return"--:--";const m=Math.round((t+offset(t,city.z)*36e5)/6e4);return String(((Math.floor(m/60)%24)+24)%24).padStart(2,"0")+":"+String(((m%60)+60)%60).padStart(2,"0")};
+/* Hijri: Umm al-Qura; Morocco shifted to match 1 Rajab 1448 = 11 Dec 2026 */
+const uq=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"});
+const raw=t=>{const o={};uq.formatToParts(t).forEach(p=>o[p.type]=parseInt(p.value));return{y:o.year,m:o.month,d:o.day}};
+const SHIFT=(()=>{const a=Date.UTC(2026,11,11,12);for(const s of[0,1,2,-1]){const h=raw(a-s*DAY);if(h.m===7&&h.d===1)return s}return 0})();
+const isMA=()=>city.z==="Africa/Casablanca";
+const hijri=t=>raw(t+(adj-(isMA()?SHIFT:0))*DAY);
+function status(t){const h=hijri(t),w=new Date(t).getUTCDay(),{m,d}=h;let why=[],kind="";
+ if(m===9)return{kind:"ramadan",why:["ram"],h};
+ if((m===10&&d===1)||(m===12&&d>=10&&d<=13))return{kind:"no",why:[d===1?"fitr":d===10?"adha":"tash"],h};
+ if(m===12&&d===9)why.push("arafah");if(m===12&&d<9)why.push("dh");if(m===1&&d===10)why.push("ashura");if(m===1&&d===9)why.push("tasua");
+ if(d>=13&&d<=15)why.push("white");if(w===1)why.push("mon");if(w===4)why.push("thu");
+ if(why.length)kind="fast";else if(m===10)why=["shaw"];else if(m===1)why=["muh"];
+ return{kind,why,h}}
+const words=a=>a.map(k=>T().w[k]).join(lang==="ar"?"، ":", ");
+const dstr=(t,o={weekday:"short",day:"numeric",month:"short"})=>new Intl.DateTimeFormat(T().loc,{...o,calendar:"gregory",numberingSystem:"latn",timeZone:"UTC"}).format(t);
+const COLORS={fast:"var(--teal)",ramadan:"var(--brass)",no:"var(--rose)"};
+function moon(cx,cy,r,d){const ph=(d-1)/29.5,k=Math.cos(2*Math.PI*ph),wax=ph<.5,rx=Math.abs(k)*r;
+ return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#24345f"/><path d="M${cx} ${cy-r}A${r} ${r} 0 0 ${wax?1:0} ${cx} ${cy+r}A${rx} ${r} 0 0 ${(k>0)===wax?0:1} ${cx} ${cy-r}Z" fill="#efe8d6"/>`}
+let view,sel;
+function monthDays(t){let s=t-(hijri(t).d-1)*DAY,a=[],m=hijri(s).m;for(let x=s;hijri(x).m===m;x+=DAY)a.push(x);return a}
+function drawMonth(){const days=monthDays(view),h=hijri(days[0]),today=civil(Date.now());if(!days.includes(sel))sel=days.includes(today)?today:days[0];
+ $("mTitle").textContent=T().months[h.m-1]+" "+h.y;
+ $("mSub").textContent=dstr(days[0],{day:"numeric",month:"short"})+T().to+dstr(days.at(-1),{day:"numeric",month:"short",year:"numeric"})+(isMA()&&h.y===1448&&h.m===7?T().estEnd:T().est);
+ $("ring").innerHTML=days.map((t,i)=>{const a=i/days.length*2*Math.PI-Math.PI/2,x=200+168*Math.cos(a),y=200+168*Math.sin(a),n=200+134*Math.cos(a),o=200+134*Math.sin(a),s=status(t),d=i+1;
+  return `<g class="day" data-t="${t}" role="button" tabindex="0" aria-label="${d}, ${dstr(t)}, ${words(s.why)||T().ordinary}"><g class="spin" style="animation-delay:${i*28}ms">${moon(x,y,13,d)}${[17,19,21].includes(d)?`<circle cx="${x}" cy="${y}" r="17.5" fill="none" stroke="#efe8d6" stroke-width="1.5" stroke-dasharray="3 3"/>`:""}${t===today?`<circle class="halo" cx="${x}" cy="${y}" r="21" fill="none" stroke="#d2a94f" stroke-width="3"/>`:""}<circle class="num" cx="${n}" cy="${o}" r="12" fill="${COLORS[s.kind]||"transparent"}" stroke-width="2.5"/><text x="${n}" y="${o+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${s.kind?"#0f1a38":"#efe8d6"}">${d}</text></g></g>`}).join("")+`<g id="centre"></g>`;
+ pick(sel)}
+function pick(t){sel=t;const s=status(t),d=s.h.d;
+ document.querySelectorAll(".day").forEach(g=>g.querySelector(".num").setAttribute("stroke",+g.dataset.t===t?"#fff":"none"));
+ $("centre").innerHTML=`${moon(200,185,52,d)}<text x="200" y="270" text-anchor="middle" fill="#efe8d6" font-size="20" font-family="Amiri,serif">${d} ${T().months[s.h.m-1]}</text>`;
+ $("info").innerHTML=`<b>${dstr(t)}</b><br>${words(s.why)||T().none}${[17,19,21].includes(d)?"<br>"+T().alsoH:""}`}
+$("ring").addEventListener("click",e=>{const g=e.target.closest(".day");if(g)pick(+g.dataset.t)});
+$("ring").addEventListener("keydown",e=>{const g=e.target.closest(".day");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(+g.dataset.t)}});
+$("prev").onclick=()=>{view=monthDays(view)[0]-DAY;drawMonth()};
+$("next").onclick=()=>{view=monthDays(view).at(-1)+DAY;drawMonth()};
+function lists(){const t0=civil(Date.now());let u=[],hj=[];
+ for(let t=t0;t<t0+120*DAY;t+=DAY){const s=status(t);if(s.kind==="fast"&&u.length<6)u.push([t,s]);if([17,19,21].includes(s.h.d)&&s.h.m!==9&&hj.length<6)hj.push([t,s])}
+ const li=([t,s],w)=>`<li><b>${dstr(t,{weekday:"long",day:"numeric",month:"long"})}</b><br><span class="muted">${s.h.d} ${T().months[s.h.m-1]}${w?": "+words(s.why):""}</span></li>`;
+ $("upcoming").innerHTML=u.map(x=>li(x,1)).join("");$("hDates").innerHTML=hj.map(x=>li(x)).join("")}
+let dayShown;
+function tick(){const now=Date.now(),day=civil(now),t=times(day);
+ if(day!==dayShown){dayShown=day;view=sel=day;lists();drawMonth()}
+ /* check yesterday, today and tomorrow so late Isha is handled */
+ let all=[-1,0,1].flatMap(k=>times(day+k*DAY).map((at,i)=>({at,i}))).filter(p=>p.i!==1&&p.at>now).sort((a,b)=>a.at-b.at),n=all[0];
+ const s=Math.max(0,Math.floor((n.at-now)/1000));
+ $("nextName").textContent=T().at(T().prayers[n.i],fmt(n.at));
+ $("count").textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":");
+ const ar=L.ar.prayers;
+ $("times").innerHTML=t.map((at,k)=>`<li class="${k===n.i?"next":""}"><span>${T().prayers[k]}</span><span class="ar" lang="ar">${lang==="ar"?"":ar[k]}</span><span>${fmt(at)}</span></li>`).join("");
+ const h=hijri(day),st=status(day);
+ $("hdate").textContent=h.d+" "+T().months[h.m-1]+" "+h.y;$("gdate").textContent=dstr(day,{weekday:"long",day:"numeric",month:"long"});
+ $("todayNote").textContent=st.why.length?T().today+words(st.why):T().noFast}
+function qibla(){const a=rad(city.lat),k=rad(21.4225),l=rad(39.8262-city.lng),b=(deg(Math.atan2(Math.sin(l),Math.cos(a)*Math.tan(k)-Math.sin(a)*Math.cos(l)))+360)%360;
+ $("needle").style.transform=`rotate(${b}deg)`;$("qText").textContent=T().qText(cname(city),Math.round(b))}
+function render(){const t=T();document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("lang").value=lang;
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t[e.dataset.i]);
+ const list=city.mine?[city,...C]:C;$("city").innerHTML=list.map(c=>`<option value="${c.n}">${cname(c)}</option>`).join("");$("city").value=city.n;
+ $("method").innerHTML=Object.entries(M).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");$("method").value=method;
+ $("asr").innerHTML=t.asrO.map((v,i)=>`<option value="${i+1}">${v}</option>`).join("");$("asr").value=asrF;
+ $("adj").innerHTML=[-2,-1,0,1,2].map(v=>`<option value="${v}">${v>0?"+"+v:v}</option>`).join("");$("adj").value=adj;
+ $("reasons").innerHTML=t.reasons.map(([h,p,r],i)=>`<details${i?"":" open"}><summary>${h}</summary><p>${p}</p><p class="muted">${r}</p></details>`).join("");
+ $("newsList").innerHTML=t.news.map((n,i)=>`<li><h3>${n}</h3><a href="${LINKS[i][0]}" target="_blank" rel="noopener"><bdi>${LINKS[i][1]}</bdi></a></li>`).join("");
+ document.querySelectorAll("nav button").forEach((b,i)=>b.textContent=t.tabs[i]);
+ dayShown=null;fillVoices();tick();qibla()}
+$("lang").onchange=e=>{lang=e.target.value;put("lang",lang);render()};
+$("city").onchange=e=>{const c=C.find(c=>c.n===e.target.value);if(!c)return;city=c;method=get("m:"+c.n,c.m);put("city",c.n);render()};
+$("method").onchange=e=>{method=e.target.value;put("m:"+city.n,method);render()};
+$("asr").onchange=e=>{asrF=+e.target.value;put("asr",asrF);render()};
+$("adj").onchange=e=>{adj=+e.target.value;put("adj",adj);render()};
+$("geo").onclick=()=>{const no=()=>$("geoMsg").textContent=T().geoNo;if(!navigator.geolocation)return no();
+ navigator.geolocation.getCurrentPosition(p=>{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;city={mine:1,n:"mine",lat:p.coords.latitude,lng:p.coords.longitude,z,m:z==="Africa/Casablanca"?"MA":"MWL"};method=city.m;$("geoMsg").textContent="";render()},no,{timeout:8000})};
+document.querySelector("nav").innerHTML=["today","quran","month","fast","hijama","news","qibla"].map((i,k)=>`<button data-s="${i}" aria-current="${!k}"></button>`).join("");
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.s));document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-current",x===b));scrollTo(0,0);if(b.dataset.s!=="quran")$("quranPlayer").pause();if(b.dataset.s==="month")drawMonth();if(b.dataset.s==="qibla"){$("needle").style.transform="rotate(0deg)";setTimeout(qibla,80)}};
+/* sky: stars and a slowly turning eight-point lattice */
+const cv=$("sky"),cx=cv.getContext("2d"),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;let W,H,stars;
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);stars=Array.from({length:80},()=>[Math.random()*W,Math.random()*H,Math.random()*1.4+.3,Math.random()*6])}
+function frame(ms){cx.clearRect(0,0,W,H);const g=110;cx.strokeStyle="rgba(210,169,79,.075)";
+ for(const[x,y,r,p]of stars){cx.fillStyle=`rgba(239,232,214,${.3+.35*Math.sin(ms/900+p)})`;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+ if(!calm)requestAnimationFrame(frame)}
+addEventListener("resize",()=>{size();if(calm)frame(0)});size();requestAnimationFrame(frame);
+
+
+$("reciter").innerHTML=RECITERS.map((r,i)=>`<option value="${i}">${r[0]}</option>`).join("");
+$("surah").innerHTML=SURAHS.map((n,i)=>`<option value="${i+1}">${i+1}. ${n}</option>`).join("");
+$("reciter").value=get("reciter",0);$("surah").value=get("surah",1);
+function setTrack(){put("reciter",$("reciter").value);put("surah",$("surah").value);const u=`https://cdn.mp3quran.net/audio/${RECITERS[$("reciter").value][1]}/${String($("surah").value).padStart(3,"0")}.mp3`;$("qLink").href=u;$("quranPlayer").src=u;$("qMsg").hidden=true}
+$("reciter").onchange=$("surah").onchange=setTrack;
+$("quranPlayer").onerror=()=>{$("qMsg").textContent=T().qErr;$("qMsg").hidden=false};
+/* adhan files chosen by the user, kept in this browser */
+let voices=[];
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open("hilal",1);r.onupgradeneeded=()=>r.result.createObjectStore("adhan",{keyPath:"name"});r.onsuccess=()=>ok(r.result);r.onerror=no});
+function fillVoices(){for(const[id,key]of[["vF","vF"],["vO","vO"]]){const sel=$(id);sel.innerHTML="";if(!voices.length)sel.add(new Option(T().noFile,""));voices.forEach(v=>sel.add(new Option(v.name,v.name)));const c=get(key,"");if(voices.some(v=>v.name===c))sel.value=c}}
+async function loadVoices(){try{const d=await db();await new Promise(ok=>{const r=d.transaction("adhan").objectStore("adhan").getAll();r.onsuccess=()=>{voices=r.result;ok()};r.onerror=ok})}catch(e){}fillVoices()}
+$("files").onchange=async e=>{const added=[...e.target.files].map(f=>({name:f.name,blob:f}));voices=[...voices.filter(v=>!added.some(a=>a.name===v.name)),...added];fillVoices();try{const d=await db(),tx=d.transaction("adhan","readwrite");added.forEach(a=>tx.objectStore("adhan").put(a));tx.onerror=tx.onabort=()=>$("adhanMsg").textContent=T().notSaved}catch(x){$("adhanMsg").textContent=T().notSaved}};
+$("vF").onchange=e=>put("vF",e.target.value);$("vO").onchange=e=>put("vO",e.target.value);
+function play(id){const v=voices.find(v=>v.name===$(id).value);if(!v){$("adhanMsg").textContent=T().noFile;return}const p=$("adhanPlayer");URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(v.blob);$("adhanMsg").textContent="";p.play().catch(()=>$("adhanMsg").textContent=T().blocked)}
+$("test").onclick=()=>play("vO");$("stop").onclick=()=>$("adhanPlayer").pause();
+let last=Date.now();
+function ring(){const now=Date.now(),day=civil(now);for(const k of[-1,0])times(day+k*DAY).forEach((at,i)=>{if(i!==1&&at>last&&at<=now&&now-at<6e4&&voices.length)play(i===0?"vF":"vO")});last=now}
+setTrack();loadVoices();
+/* ---------- living mosque ---------- */
+(()=>{const cv=$("scene"),g=cv.getContext("2d"),W=390,H=400,GY=300,calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const layer=document.createElement("canvas"),lg=layer.getContext("2d"),full=document.createElement("canvas"),fg=full.getContext("2d");
+let R=1,preview=null,playing=false,prevMs=0,photo=null;
+const pdb=()=>new Promise((ok,no)=>{const r=indexedDB.open("hilal-photo",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function usePhoto(blob,save){try{photo=await createImageBitmap(blob)}catch(e){$("photoMsg").textContent=T().photoErr;$("photoMsg").hidden=false;return}$("photoMsg").hidden=true;$("noPhoto").hidden=false;
+ if(save)try{(await pdb()).transaction("p","readwrite").objectStore("p").put(blob,"mosque")}catch(e){}}
+$("photo").onchange=e=>{const f=e.target.files[0];if(f)usePhoto(f,true);e.target.value=""};
+$("noPhoto").onclick=async()=>{photo=null;$("noPhoto").hidden=true;try{(await pdb()).transaction("p","readwrite").objectStore("p").delete("mosque")}catch(e){}};
+pdb().then(d=>{const r=d.transaction("p").objectStore("p").get("mosque");r.onsuccess=()=>{if(r.result)usePhoto(r.result)}}).catch(()=>{});
+function birds(h,light,ms){if(light<=.3)return;fg.strokeStyle="rgba(20,22,35,.6)";fg.lineWidth=1.1;for(let i=0;i<7;i++){const t=ms/2600+i*.9,x=250+Math.cos(t*.7+i)*90+i*6,y=70+Math.sin(t+i*1.7)*30,f=calm?1:Math.sin(ms/110+i)*2.2;fg.beginPath();fg.moveTo(x-4,y-f);fg.quadraticCurveTo(x,y+1.5,x,y);fg.quadraticCurveTo(x,y+1.5,x+4,y-f);fg.stroke()}}
+/* the photo, lit for the hour */
+function drawPhoto(h,top,mid,low,light,ms){const k=Math.max(W/photo.width,GY/photo.height),w=photo.width*k,ht=photo.height*k,breathe=calm?1:1.02+.02*Math.sin(ms/9000);
+ fg.save();fg.beginPath();fg.rect(0,0,W,GY);fg.clip();fg.drawImage(photo,(W-w*breathe)/2,GY-ht*breathe,w*breathe,ht*breathe);
+ const tint=fg.createLinearGradient(0,0,0,GY);tint.addColorStop(0,mix(top,"#ffffff",light));tint.addColorStop(1,mix(low,"#ffffff",Math.min(1,light+.15)));
+ fg.globalCompositeOperation="multiply";box(fg,0,0,W,GY,tint);
+ fg.globalCompositeOperation="screen";const x=195+Math.cos((h-6)/12*Math.PI)*-190,s=fg.createRadialGradient(x,40,0,x,40,230);s.addColorStop(0,light>.3&&light<.95?"rgba(255,170,90,.45)":light>=.95?"rgba(255,250,220,.20)":"rgba(120,140,220,.18)");s.addColorStop(1,"rgba(0,0,0,0)");box(fg,0,0,W,GY,s);
+ fg.restore();birds(h,light,ms)}
+function size(){R=Math.min(devicePixelRatio||1,2);for(const c of[cv,layer,full]){c.width=W*R;c.height=H*R}for(const x of[g,lg,fg])x.setTransform(R,0,0,R,0,0);key=""}
+/* sky colours: [top, middle, horizon, light on walls 0..1] */
+const SKY={night:["#050a1f","#101d44","#26345f",.0],fajr:["#142152","#4a4a86","#c9788a",.25],rise:["#4d78b8","#e8a98a","#ffd9a0",.75],day:["#2f7fc4","#79b8e2","#d6ecf2",1],asr:["#3b6fae","#c2b6a6","#f6cf8d",.85],magh:["#2b2a63","#b2557a","#ff9c5a",.4],isha:["#080f2c","#1d2557","#4a3f70",.05]};
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,k)=>{const x=hx(a),y=hx(b);return"#"+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,"0")).join("")};
+function dayHours(){const day=civil(Date.now()),t=times(day),off=offset(day,city.z);return t.map(v=>(((v-day)/36e5+12+off)%24+24)%24)}
+function skyAt(h,p){const[f,r,d,a,m,i]=p;const k=[[0,"night"],[f-1,"night"],[f,"fajr"],[r,"rise"],[r+1.5,"day"],[a-.5,"day"],[a+.5,"asr"],[m,"magh"],[i,"isha"],[i+1.2,"night"],[24,"night"]];
+ let n=1;while(n<k.length-1&&h>k[n][0])n++;const[t0,a0]=k[n-1],[t1,a1]=k[n],q=Math.min(1,Math.max(0,(h-t0)/((t1-t0)||1))),A=SKY[a0],B=SKY[a1];
+ return[mix(A[0],B[0],q),mix(A[1],B[1],q),mix(A[2],B[2],q),A[3]+(B[3]-A[3])*q]}
+const poly=(c,pts,fill)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill()};
+const box=(c,x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
+/* Moroccan horseshoe arch */
+function arch(c,x,base,r,h,fill){c.beginPath();const cy=base-h;c.moveTo(x-r*.86,base);c.lineTo(x-r*.86,cy+r*.5);c.arc(x,cy,r,Math.PI*.83,Math.PI*.17,false);c.lineTo(x+r*.86,base);c.closePath();c.fillStyle=fill;c.fill()}
+function zellige(c,x,y,w,h,light){const s=h,cols=["#0f6b63","#1f4e8c","#c58a2e","#e9e1cc"].map(v=>mix("#111a33",v,.35+.65*light));box(c,x,y,w,h,cols[3]);
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();for(let i=0,px=x+s/2;px<x+w+s;px+=s,i++){c.save();c.translate(px,y+h/2);for(let k=0;k<2;k++){box(c,-s*.33,-s*.33,s*.66,s*.66,cols[i%3]);c.rotate(Math.PI/4)}box(c,-s*.1,-s*.1,s*.2,s*.2,cols[3]);c.restore()}c.restore()}
+function merlons(c,x,y,w,fill){for(let px=x;px+9<=x+w+1;px+=12){poly(c,[[px,y],[px,y-4],[px+2,y-4],[px+2,y-7],[px+4,y-7],[px+4,y-10],[px+6,y-10],[px+6,y-7],[px+8,y-7],[px+8,y-4],[px+10,y-4],[px+10,y]],fill)}}
+function roof(c,x,y,w,h,light){const col=mix("#071c22","#1f8a66",.2+.8*light);poly(c,[[x,y],[x+h*.9,y-h],[x+w-h*.9,y-h],[x+w,y]],col);
+ c.strokeStyle="rgba(0,0,0,.22)";c.lineWidth=1;for(let px=x+5;px<x+w-4;px+=6){c.beginPath();c.moveTo(px,y);c.lineTo(px+(x+w/2-px)*h*1.8/w,y-h);c.stroke()}box(c,x+h*.9,y-h-2,w-h*1.8,2,mix("#3a3320","#e3b552",light))}
+function mosque(c,light){const wall=mix("#1a2140","#ecd3ab",light),shade=mix("#111833","#c9a77e",light),stone=mix("#222a4a","#d9b98c",light),lit=light<.55,glow=lit?"#ffc766":mix("#0d1530","#4a3424",light);
+ /* mountains and medina */
+ poly(c,[[0,250],[40,205],[72,226],[118,180],[170,232],[232,196],[280,228],[336,188],[390,224],[390,GY],[0,GY]],mix("#131c3d","#8aa0bd",light*.8));
+ for(const[x,y,w]of[[0,262,34],[30,250,26],[334,252,28],[358,264,32]]){box(c,x,y,w,GY-y,shade);merlons(c,x,y,w,shade);for(let i=8;i<w-6;i+=12)arch(c,x+i,y+20,3,6,glow)}
+ /* side wings */
+ for(const x of[44,246]){box(c,x,232,96,68,wall);merlons(c,x,232,96,wall);zellige(c,x,238,96,7,light);for(let i=0;i<3;i++){arch(c,x+18+i*30,GY,13,34,shade);arch(c,x+18+i*30,GY,9,30,glow)}}
+ /* prayer hall */
+ box(c,122,196,136,104,wall);roof(c,116,196,148,30,light);roof(c,150,166,80,24,light);box(c,160,166,60,0,wall);
+ zellige(c,122,204,136,10,light);
+ box(c,156,220,68,80,stone);zellige(c,160,224,60,8,light);arch(c,190,GY,27,44,shade);arch(c,190,GY,22,41,mix("#0d1530","#0f6b63",.3+.5*light));arch(c,190,GY,15,34,glow);
+ for(const x of[139,241]){arch(c,x,268,9,22,shade);arch(c,x,266,6,19,glow)}
+ /* square minaret */
+ const mx=276,mw=46;box(c,mx,70,mw,230,wall);box(c,mx+mw-10,70,10,230,shade);merlons(c,mx-2,70,mw+4,wall);zellige(c,mx,76,mw,12,light);
+ c.strokeStyle=mix("#2b335a","#a8845a",light);c.lineWidth=1.2;for(let y=98;y<178;y+=13)for(let x=mx+4;x<mx+mw-8;x+=12){c.beginPath();c.moveTo(x,y+7);c.quadraticCurveTo(x+6,y-7,x+12,y+7);c.quadraticCurveTo(x+6,y+19,x,y+7);c.stroke()}
+ arch(c,mx+14,218,7,16,glow);arch(c,mx+32,218,7,16,glow);zellige(c,mx,226,mw,7,light);
+ box(c,mx+12,38,22,26,wall);merlons(c,mx+11,38,24,wall);arch(c,mx+23,62,6,12,glow);c.beginPath();c.arc(mx+23,30,9,Math.PI,0);c.fillStyle=mix("#071c22","#1f8a66",.25+.75*light);c.fill();
+ const gold=mix("#8a6c2c","#f0c14f",.3+.7*light);box(c,mx+22,3,2,20,gold);for(const[y,r]of[[17,4.5],[10,3.4],[5,2.4]]){c.beginPath();c.arc(mx+23,y,r,0,7);c.fillStyle=gold;c.fill()}
+ box(c,0,GY-3,W,3,shade)}
+function palm(c,x,h,ms,col){const sway=calm?0:Math.sin(ms/1400+x)*4;c.strokeStyle=col;c.lineCap="round";c.lineWidth=5;c.beginPath();c.moveTo(x,GY);c.quadraticCurveTo(x+4,GY-h/2,x+sway,GY-h);c.stroke();c.lineWidth=2.5;
+ for(let i=0;i<8;i++){const a=Math.PI*(1+i/7),ex=x+sway+Math.cos(a)*34+sway,ey=GY-h+Math.sin(a)*16+14;c.beginPath();c.moveTo(x+sway,GY-h);c.quadraticCurveTo(x+sway+Math.cos(a)*22,GY-h+Math.sin(a)*26-6,ex,ey);c.stroke()}}
+function walker(c,x,ms,i,col){const b=calm?0:Math.abs(Math.sin(ms/190+i*2))*1.6,y=GY-b;poly(c,[[x-5,y],[x-3,y-14],[x+3,y-14],[x+5,y]],col);c.beginPath();c.arc(x,y-17,3.2,0,7);c.fillStyle=col;c.fill();poly(c,[[x-3,y-18],[x,y-24],[x+3,y-18]],col)}
+const stars=Array.from({length:70},(_,i)=>[(i*97.3)%W,(i*53.7)%190,.4+(i%5)*.22,i]);
+let key="",pr=null,prAt=0,lastDraw=0;
+function draw(ms){
+ if(playing){preview=((preview??0)+(ms-prevMs)/1000*2)%24;$("scrub").value=preview}prevMs=ms;
+ if(!pr||ms-prAt>500){pr=dayHours();prAt=ms}
+ const now=Date.now(),real=(((now/36e5+offset(now,city.z))%24)+24)%24,h=preview??real,[top,mid,low,light]=skyAt(h,pr);
+ if(photo)drawPhoto(h,top,mid,low,light,ms);else{
+ const gr=fg.createLinearGradient(0,0,0,GY);gr.addColorStop(0,top);gr.addColorStop(.6,mid);gr.addColorStop(1,low);box(fg,0,0,W,H,gr);
+ const night=Math.max(0,1-light*2.2);
+ for(const[x,y,r,i]of stars){fg.globalAlpha=night*(.55+.45*Math.sin(ms/700+i));fg.beginPath();fg.arc(x,y,r,0,7);fg.fillStyle="#fff";fg.fill()}fg.globalAlpha=1;
+ const[,rise,,,set]=pr;
+ if(h>rise&&h<set){const q=(h-rise)/(set-rise),x=30+q*330,y=215-Math.sin(q*Math.PI)*170,s=fg.createRadialGradient(x,y,4,x,y,46);s.addColorStop(0,"#fff6d5");s.addColorStop(.25,"#ffd978");s.addColorStop(1,"rgba(255,200,90,0)");box(fg,x-46,y-46,92,92,s)}
+ else{const q=(((h-set+24)%24)/((rise-set+24)%24)),x=30+q*330,y=190-Math.sin(q*Math.PI)*140,d=hijri(civil(now)).d,ph=(d-1)/29.5,k=Math.cos(2*Math.PI*ph),wax=ph<.5;
+  const s=fg.createRadialGradient(x,y,8,x,y,44);s.addColorStop(0,"rgba(255,244,214,.35)");s.addColorStop(1,"rgba(255,244,214,0)");box(fg,x-44,y-44,88,88,s);
+  fg.beginPath();fg.arc(x,y,17,-Math.PI/2,Math.PI/2,!wax);fg.ellipse(x,y,Math.abs(k)*17,17,0,Math.PI/2,-Math.PI/2,(k>0)===wax);fg.fillStyle="#fbf1d3";fg.fill()}
+ if(!calm)for(let i=0;i<3;i++){const x=((ms/(90+i*40)+i*170)%520)-60,y=60+i*34;fg.globalAlpha=.10+.12*light;fg.fillStyle="#fff";for(const[dx,dy,r]of[[0,0,34],[16,-6,24],[34,1,30]]){fg.beginPath();fg.ellipse(x+dx,y+dy,r,r*.22,0,0,7);fg.fill()}fg.globalAlpha=1}
+ const nk=light.toFixed(2)+low;if(nk!==key){key=nk;lg.clearRect(0,0,W,H);mosque(lg,light)}
+ fg.drawImage(layer,0,0,W,H);
+ const dark=mix("#050916","#245c3c",light);palm(fg,22,92,ms,dark);palm(fg,370,108,ms,dark);palm(fg,40,62,ms,dark);
+ if(light>.3){fg.strokeStyle=mix("#1c2140","#ffffff",light*.15);fg.lineWidth=1.4;for(let i=0;i<7;i++){const t=ms/2600+i*.9,x=250+Math.cos(t*.7+i)*90+i*6,y=92+Math.sin(t+i*1.7)*34,f=calm?2:Math.sin(ms/110+i)*3;fg.beginPath();fg.moveTo(x-5,y-f);fg.quadraticCurveTo(x,y+2,x,y);fg.quadraticCurveTo(x,y+2,x+5,y-f);fg.stroke()}}
+ /* people walk to the door around prayer times */
+ if(pr.some((p,i)=>i!==1&&h>p-.3&&h<p+.15))for(let i=0;i<4;i++){const q=((calm?.5:ms/9000)+i*.27)%1,left=i%2,x=left?20+q*165:370-q*175;fg.globalAlpha=Math.min(1,(1-q)*5,q*8);walker(fg,x,ms,i,mix("#02040c","#3b2b2b",light));fg.globalAlpha=1}
+ }
+ /* pool with rippling reflection */
+ g.drawImage(full,0,0,W,H);
+ box(g,0,GY,W,H-GY,low);
+ for(let y=0;y<H-GY;y+=2){const sy=GY-2-y*1.9;if(sy<0)break;const dx=calm?0:Math.sin(y/5-ms/420)*(.6+y/28);g.drawImage(full,0,sy*R,W*R,2*R,dx,GY+y,W,2)}
+ const w=g.createLinearGradient(0,GY,0,H);w.addColorStop(0,"rgba(12,40,70,.30)");w.addColorStop(1,"rgba(15,26,56,1)");box(g,0,GY,W,H-GY,w);
+ $("sceneTime").textContent=preview==null?"":String(Math.floor(h)).padStart(2,"0")+":"+String(Math.floor(h%1*60)).padStart(2,"0")}
+function loop(ms){if(!document.hidden&&$("today").classList.contains("on")&&ms-lastDraw>32){lastDraw=ms;draw(ms)}requestAnimationFrame(loop)}
+$("scrub").oninput=e=>{playing=false;preview=+e.target.value};
+$("playDay").onclick=()=>{playing=!playing;if(playing&&preview==null)preview=pr[0]-1};
+$("nowBtn").onclick=()=>{playing=false;preview=null};
+$("city").addEventListener("change",()=>{pr=null});$("method").addEventListener("change",()=>{pr=null});
+size();requestAnimationFrame(loop)})();
+
+render();setInterval(()=>{tick();ring()},1000);
+/* Android app only: built-in adhan voices, real alarms, offline surahs */
+if(window.Android){
+const VOICES=[["makkah","Makkah, Ali Mulla","مكة المكرمة، علي ملا"],["madinah","Madinah","المدينة المنورة"],["aqsa","Al-Aqsa","المسجد الأقصى"],["abdulbasit","Abdul Basit","عبد الباسط عبد الصمد"],["fajr_makkah","Makkah (Fajr)","مكة المكرمة (الفجر)"],["fajr_madinah","Madinah (Fajr)","المدينة المنورة (الفجر)"]];
+const A={en:["Off","Save for offline","Saved on this phone","Downloading…","Download failed. Check your connection.","The adhan rings even when the app is closed. Open the app once a month to keep the times up to date."],fr:["Désactivé","Garder hors ligne","Enregistrée sur ce téléphone","Téléchargement…","Échec. Vérifiez la connexion.","L'adhan sonne même si l'application est fermée. Ouvrez-la une fois par mois pour garder les horaires à jour."],ar:["بدون صوت","حفظ للاستماع دون إنترنت","محفوظة في الهاتف","جار التحميل…","فشل التحميل. تحقق من الاتصال.","يُرفع الأذان حتى والتطبيق مغلق. افتح التطبيق مرة في الشهر لتحديث المواقيت."]};
+const t=()=>A[lang],voice=id=>get(id,id==="vF"?"fajr_makkah":"makkah");
+document.querySelector('[data-i="addFiles"]').parentElement.hidden=true;
+document.querySelector('[data-i="adhanHelp"]').nextElementSibling.hidden=true;
+for(const l in L)L[l].adhanHelp=A[l][5];
+let pending;
+function plan(){clearTimeout(pending);pending=setTimeout(()=>{const list=[],start=civil(Date.now());for(let k=-1;k<31;k++)times(start+k*DAY).forEach((at,i)=>{const v=voice(i===0?"vF":"vO");if(i!==1&&v&&at>Date.now())list.push({at:Math.round(at),voice:v,title:T().prayers[i]+" "+fmt(at)})});list.sort((a,b)=>a.at-b.at);Android.schedule(JSON.stringify(list))},400)}
+fillVoices=function(){for(const id of["vF","vO"]){const s=$(id);s.innerHTML="";s.add(new Option(t()[0],""));VOICES.forEach(v=>s.add(new Option(lang==="ar"?v[2]:v[1],v[0])));s.value=voice(id)}plan()};
+$("vF").onchange=e=>{put("vF",e.target.value);plan()};$("vO").onchange=e=>{put("vO",e.target.value);plan()};
+$("test").onclick=()=>{if($("vO").value)Android.play($("vO").value)};$("stop").onclick=()=>Android.stop();
+ring=()=>{};
+const b=document.createElement("button");b.id="save";$("qLink").replaceWith(b);
+const link=document.createElement("a");link.id="qLink";link.hidden=true;b.after(link);
+const online=setTrack;
+setTrack=function(){online();const n=+$("surah").value,r=RECITERS[$("reciter").value][1],f=Android.saved(r,n);if(f)$("quranPlayer").src=f;b.textContent=f?t()[2]:t()[1];b.disabled=!!f};
+$("reciter").onchange=$("surah").onchange=()=>setTrack();
+b.onclick=()=>{b.disabled=true;b.textContent=t()[3];Android.download(RECITERS[$("reciter").value][1],+$("surah").value)};
+window.downloadDone=ok=>{setTrack();$("qMsg").hidden=ok;if(!ok)$("qMsg").textContent=t()[4]};
+for(const id of["city","method","asr","adj","lang"])$(id).addEventListener("change",()=>{plan();setTrack()});
+$("geo").addEventListener("click",()=>setTimeout(plan,9000));
+fillVoices();setTrack();
+}
+</script>
+</body>
+</html>
