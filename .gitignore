@@ -2,3 +2,4 @@ build/
 .gradle/
 *.apk
 app/src/main/assets/adhan/
+app/src/main/assets/quran/

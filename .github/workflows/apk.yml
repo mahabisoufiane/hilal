@@ -30,6 +30,10 @@ jobs:
           get 'Adhan_Fajr_Al_Haram_Al_Maki_*.mp3' fajr_makkah
           get 'Adhan_Fajr_Al_Haram_Al_Madani_*.mp3' fajr_madinah
           ls -lh app/src/main/assets/adhan
+      - name: Fetch the Warsh text and font (King Fahd Complex data)
+        run: |
+          git clone --depth 1 https://github.com/thetruetruth/quran-data-kfgqpc "$RUNNER_TEMP/quran"
+          python3 -I .github/fetch-quran.py "$RUNNER_TEMP/quran" app/src/main/assets/quran
       - run: gradle --no-daemon assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk Hilal.apk
       - uses: actions/upload-artifact@v4

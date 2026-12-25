@@ -179,6 +179,37 @@ public class MainActivity extends Activity {
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        /** Ayah start and end times of one surah, kept on the phone once fetched. */
+        @JavascriptInterface public void timings(int read, int sura) {
+            if (read < 1 || sura < 1 || sura > 114) return;
+            new Thread(() -> {
+                File out = new File(getExternalFilesDir(null), "times_" + read + "_" + sura + ".json");
+                String json = "";
+                try {
+                    if (out.exists()) {
+                        json = new String(java.nio.file.Files.readAllBytes(out.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                    } else {
+                        HttpURLConnection con = (HttpURLConnection) new URL(
+                                "https://mp3quran.net/api/v3/ayat_timing?surah=" + sura + "&read=" + read).openConnection();
+                        con.setConnectTimeout(15000);
+                        con.setReadTimeout(30000);
+                        if (con.getResponseCode() == 200) {
+                            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+                            try (InputStream in = con.getInputStream()) {
+                                byte[] buf = new byte[16384];
+                                for (int r; (r = in.read(buf)) > 0; ) all.write(buf, 0, r);
+                            }
+                            json = all.toString("UTF-8");
+                            if (json.startsWith("[{")) java.nio.file.Files.write(out.toPath(), all.toByteArray());
+                        }
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e("Hilal", "Could not get the ayah timings", e);
+                }
+                js("window.gotTimings&&gotTimings(" + read + "," + sura + "," + org.json.JSONObject.quote(json) + ")");
+            }).start();
+        }
+
         /** Opens the phone's own settings for this app ("app") or for volume ("sound"). */
         @JavascriptInterface public void openSettings(String what) {
             Intent i = "sound".equals(what)
