@@ -2,6 +2,11 @@ plugins { id "com.android.application" }
 android {
     namespace "ma.hilal.app"
     compileSdk 35
-    defaultConfig { applicationId "ma.hilal.app"; minSdk 26; targetSdk 34; versionCode 10; versionName "1.0" }
+    defaultConfig { applicationId "ma.hilal.app"; minSdk 26; targetSdk 34; versionCode 100 + (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInteger(); versionName "1.0" }
+    // Same key on every build, so an update keeps settings and hifd progress.
+    def key = System.getenv("HILAL_KEYSTORE")
+    if (key) {
+        signingConfigs { debug { storeFile file(key); storePassword "android"; keyAlias "hilal"; keyPassword "android" } }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
